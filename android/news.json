@@ -719,6 +719,12 @@
       "title": "v1.74 · Bracket limits",
       "body": "The Bracket page says how many cards of each kind push a deck to the next bracket (for example, 4 or more tutors make it Bracket 3).",
       "link": null
+    },
+    {
+      "id": "v1.75.0",
+      "title": "v1.75 · Tutors and brackets",
+      "body": "Tutors no longer raise a deck's Commander bracket, following WotC's October 2025 update. They are still listed on the Bracket page for reference.",
+      "link": null
     }
   ]
 }

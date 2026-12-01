@@ -168,7 +168,7 @@ internal class DeckStats(
     /** The lowest bracket the rules allow; 1 (Exhibition) and 5 (cEDH) depend on intent, not cards. */
     val bracket: Int = when {
         gameChangers.size > 3 || landDenial.isNotEmpty() -> 4
-        gameChangers.isNotEmpty() || extraTurns.size > 1 || tutors.size > 3 -> 3
+        gameChangers.isNotEmpty() || extraTurns.size > 1 -> 3
         else -> 2
     }
 
@@ -706,8 +706,8 @@ private fun BracketPage(s: DeckStats) {
         )
         Text(
             when (s.bracket) {
-                2 -> "No Game Changers, no mass land denial and few tutors or extra turns: a Core deck. If it's built on purpose to be casual or themed above all, call it Bracket 1."
-                3 -> "1 to 3 Game Changers, 4 or more tutors, or 2 or more extra-turn cards: an Upgraded deck."
+                2 -> "No Game Changers, no mass land denial and no chained extra turns: a Core deck. If it's built on purpose to be casual or themed above all, call it Bracket 1."
+                3 -> "1 to 3 Game Changers or 2 or more extra-turn cards: an Upgraded deck."
                 else -> "More than three Game Changers or mass land denial: at least Optimized. A deck tuned to win as fast as possible is Bracket 5 (cEDH)."
             },
             Modifier.appear(1).fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, color = Palette.InkSoft, textAlign = TextAlign.Center,
@@ -716,7 +716,7 @@ private fun BracketPage(s: DeckStats) {
             { BracketRule("Game Changers", "${s.gameChangers.size}", "None in Brackets 1–2, 1 to 3 make it Bracket 3, 4 or more make it Bracket 4", s.gameChangers, s.gameChangers.size > 3, s.gameChangers.isNotEmpty()) },
             { BracketRule("Mass land denial", "${s.landDenial.size}", "Any of these makes it Bracket 4", s.landDenial, s.landDenial.isNotEmpty(), false) },
             { BracketRule("Extra turns", "${s.extraTurns.size}", "Brackets 1–2 allow few and never chained. Here 2 or more make it Bracket 3", s.extraTurns, false, s.extraTurns.size > 1) },
-            { BracketRule("Tutors", "${s.tutors.size}", "Brackets 1–2 allow few (WotC gives no number). Here 4 or more make it Bracket 3", s.tutors, false, s.tutors.size > 3) },
+            { BracketRule("Tutors", "${s.tutors.size}", "For reference only: since October 2025 WotC no longer limits tutors in any bracket. The strongest ones count as Game Changers", s.tutors, false, false) },
         )
         Text(
             "Two-card infinite combos also count (none below Bracket 3, none early in Bracket 3) but can't be detected from the cards alone: check those yourself.",
