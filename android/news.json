@@ -713,6 +713,12 @@
       "title": "v1.73 · Deck analysis: brackets",
       "body": "• New Bracket page for Commander decks: Game Changers, mass land denial, extra turns and tutors decide the bracket, with the cards that count.\n• Clearer tabs, bigger and bolder text in the charts.\n• Suggested lands now count all your ramp, and say what they counted.\n• Odds: chance of finding any ramp, draw, removal or land by each turn (in a singleton deck every card is as likely as any other).",
       "link": null
+    },
+    {
+      "id": "v1.74.0",
+      "title": "v1.74 · Bracket limits",
+      "body": "The Bracket page says how many cards of each kind push a deck to the next bracket (for example, 4 or more tutors make it Bracket 3).",
+      "link": null
     }
   ]
 }
