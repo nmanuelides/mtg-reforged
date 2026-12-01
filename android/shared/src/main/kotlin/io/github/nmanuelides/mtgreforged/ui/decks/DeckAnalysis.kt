@@ -147,11 +147,29 @@ internal class DeckStats(
     private val spells = library.filterNot { it.rules.type.isLand }
     val avgCmc = if (spells.isEmpty()) 0.0 else spells.sumOf { it.rules.manaCost.cmc } / spells.size.toDouble()
 
-    /** Karsten's numbers: 99-card Commander and 60-card decks. Cheap ramp and draw lower the need. */
-    val recommendedLands: Int = run {
-        val cheap = spells.count { it.rules.manaCost.cmc <= 2 && (Role.Ramp in rolesOf(it) || Role.Draw in rolesOf(it)) }
-        if (format == Engine.Format.Commander) (31.42 + 3.13 * avgCmc - 0.28 * cheap).roundToInt().coerceIn(30, 42)
-        else (14.6 + 1.6 * avgCmc - 0.2 * cheap).roundToInt().coerceIn(14, 27)
+    /** Cheap (up to 2 mana) ramp and card draw, and the rest of the ramp: they lower how many lands the deck needs. */
+    val cheapRampDraw = spells.count { it.rules.manaCost.cmc <= 2 && (Role.Ramp in rolesOf(it) || Role.Draw in rolesOf(it)) }
+    val otherRamp = spells.count { it.rules.manaCost.cmc > 2 && Role.Ramp in rolesOf(it) }
+
+    /**
+     * Karsten's numbers (99-card Commander, 60-card decks): mana value raises the need, cheap ramp
+     * and draw lower it (0.28 lands each); pricier ramp counts half as much.
+     */
+    val recommendedLands: Int =
+        if (format == Engine.Format.Commander) (31.42 + 3.13 * avgCmc - 0.28 * cheapRampDraw - 0.14 * otherRamp).roundToInt().coerceIn(28, 42)
+        else (14.6 + 1.6 * avgCmc - 0.2 * cheapRampDraw - 0.1 * otherRamp).roundToInt().coerceIn(14, 27)
+
+    // ---- Commander brackets (WotC's Game Changers list and the objective rules) ----
+    val gameChangers = (commanders + library).filter { it.name in GAME_CHANGERS || it.name.substringBefore(" // ") in GAME_CHANGERS }.distinctBy { it.name }
+    val landDenial = library.filter { LAND_DENIAL.containsMatchIn(it.rules.oracleText.orEmpty().lowercase()) }.distinctBy { it.name }
+    val extraTurns = library.filter { "extra turn" in it.rules.oracleText.orEmpty().lowercase() }.distinctBy { it.name }
+    val tutors = library.filter { Role.Tutor in rolesOf(it) }.distinctBy { it.name }
+
+    /** The lowest bracket the rules allow; 1 (Exhibition) and 5 (cEDH) depend on intent, not cards. */
+    val bracket: Int = when {
+        gameChangers.size > 3 || landDenial.isNotEmpty() -> 4
+        gameChangers.isNotEmpty() || extraTurns.size > 1 || tutors.size > 3 -> 3
+        else -> 2
     }
 
     /** Spells per mana value (0..7+), split into creatures and the rest. */
@@ -196,6 +214,11 @@ internal class DeckStats(
     fun drawnBy(copies: Int, turn: Int, onPlay: Boolean = true): Double = atLeast(size, copies, 7 + turn - (if (onPlay) 1 else 0), 1)
 }
 
+/** WotC's Commander Game Changers (from Scryfall, is:gamechanger). */
+private val GAME_CHANGERS = "Ad Nauseam|Ancient Tomb|Aura Shards|Biorhythm|Bolas's Citadel|Braids, Cabal Minion|Chrome Mox|Coalition Victory|Consecrated Sphinx|Crop Rotation|Cyclonic Rift|Demonic Tutor|Drannith Magistrate|Enlightened Tutor|Farewell|Field of the Dead|Fierce Guardianship|Force of Will|Gaea's Cradle|Gamble|Gifts Ungiven|Glacial Chasm|Grand Arbiter Augustin IV|Grim Monolith|Humility|Imperial Seal|Intuition|Jeska's Will|Lion's Eye Diamond|Mana Vault|Mishra's Workshop|Mox Diamond|Mystical Tutor|Narset, Parter of Veils|Natural Order|Necropotence|Notion Thief|Opposition Agent|Orcish Bowmasters|Panoptic Mirror|Rhystic Study|Seedborn Muse|Serra's Sanctum|Smothering Tithe|Survival of the Fittest|Teferi's Protection|Tergrid, God of Fright|Thassa's Oracle|The One Ring|The Tabernacle at Pendrell Vale|Underworld Breach|Vampiric Tutor|Worldly Tutor".split('|').toSet()
+
+private val LAND_DENIAL = Regex("""destroy all (nonbasic )?lands|each player sacrifices (all|\w+) lands|lands don't untap|return all lands|destroy all permanents|exile all lands""")
+
 private fun ManaPip.toColorByte(): Byte = when (this) {
     ManaPip.White -> MagicColor.WHITE
     ManaPip.Blue -> MagicColor.BLUE
@@ -229,7 +252,7 @@ private fun pct(p: Double) = "${(p * 100).roundToInt()}%"
 
 // ---- The dialog --------------------------------------------------------------------
 
-private enum class Tab(val label: String) { Overview("Overview"), Roles("Roles"), Odds("Odds"), Hand("Sample hand") }
+private enum class Tab(val label: String) { Overview("Overview"), Bracket("Bracket"), Roles("Roles"), Odds("Odds"), Hand("Sample hand") }
 
 /** A big window with charts that sum the deck up at a glance; the sample hand tab plays out opening hands. */
 @Composable
@@ -245,12 +268,22 @@ internal fun DeckAnalysisDialog(draft: DeckDraft, format: Engine.Format, onDismi
     OrnateDialog(onDismiss = onDismiss, maxWidth = 1180.dp) {
         SectionLabel("Deck analysis")
         Spacer(Modifier.height(10.dp))
+        // A tab strip: the open page is filled in, the others are outlined.
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            Modifier.horizontalScroll(rememberScrollState()).border(1.5.dp, Palette.LineStrong, RoundedCornerShape(10.dp)).padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Tab.entries.forEach { t ->
-                OrnateButton(t.label, { tab = t }, style = if (t == tab) OrnateStyle.Primary else OrnateStyle.Secondary, height = 42.dp)
+            Tab.entries.filter { it != Tab.Bracket || format == Engine.Format.Commander }.forEach { t ->
+                val on = t == tab
+                Text(
+                    t.label,
+                    Modifier
+                        .background(if (on) Palette.Terracotta else Color.Transparent, RoundedCornerShape(8.dp))
+                        .clickable { tab = t }
+                        .padding(horizontal = 18.dp, vertical = 9.dp),
+                    fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                    color = if (on) Palette.OnAccent else Palette.Ink,
+                )
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -259,6 +292,7 @@ internal fun DeckAnalysisDialog(draft: DeckDraft, format: Engine.Format, onDismi
                 Text("Add some cards to the deck first.", style = MaterialTheme.typography.bodyLarge, color = Palette.InkSoft)
             } else when (tab) {
                 Tab.Overview -> Overview(stats)
+                Tab.Bracket -> BracketPage(stats)
                 Tab.Roles -> Roles(stats)
                 Tab.Odds -> Odds(stats)
                 Tab.Hand -> SampleHand(stats)
@@ -332,6 +366,10 @@ private fun Overview(s: DeckStats) {
             BigNumber("${s.lands}", "lands", Color(0xFF8C6A4F))
             BigNumber("${s.recommendedLands}", "lands suggested", Palette.Sage)
         }
+        Text(
+            "Suggested from the average mana value, ${s.cheapRampDraw} cheap ramp or draw spells (up to 2 mana) and ${s.otherRamp} other ramp spells.",
+            Modifier.fillMaxWidth().appear(0), style = MaterialTheme.typography.bodyMedium, color = Palette.InkSoft, textAlign = TextAlign.Center,
+        )
         Panels(
             { CurvePanel(s) },
             { TypesPanel(s) },
@@ -428,7 +466,7 @@ private fun ColorsPanel(s: DeckStats) {
                     ManaSymbol(pip, 26.dp)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Meter(need * p, pip.disc.darker(), "$n symbols · ${pct(need.toDouble())}")
+                        Meter(need * p, pip.ink(), "$n symbols · ${pct(need.toDouble())}")
                         Meter(have * p, Color(0xFF8C6A4F), "$src lands · ${pct(have.toDouble())}")
                     }
                 }
@@ -441,13 +479,23 @@ private fun ColorsPanel(s: DeckStats) {
     }
 }
 
-private fun Color.darker() = Color(red * 0.72f, green * 0.72f, blue * 0.72f, alpha)
+/** A strong fill per colour (the pastel discs are too pale for bars). */
+private fun ManaPip.ink(): Color = when (this) {
+    ManaPip.White -> Palette.Ochre
+    ManaPip.Blue -> Palette.Slate
+    ManaPip.Black -> Palette.Plum
+    ManaPip.Red -> Palette.Terracotta
+    ManaPip.Green -> Palette.Sage
+    ManaPip.Colorless -> Color(0xFF9A8F80)
+}
 
 @Composable
 private fun Meter(fraction: Float, color: Color, label: String) {
-    Box(Modifier.fillMaxWidth().height(18.dp).background(Palette.Paper, RoundedCornerShape(9.dp)).border(1.dp, Palette.Line, RoundedCornerShape(9.dp))) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(color, RoundedCornerShape(9.dp)))
-        Text(label, Modifier.align(Alignment.CenterStart).padding(start = 8.dp), fontSize = 11.sp, color = Palette.Ink, fontWeight = FontWeight.SemiBold)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).height(16.dp).background(Palette.Paper, RoundedCornerShape(8.dp)).border(1.dp, Palette.Line, RoundedCornerShape(8.dp))) {
+            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(color, RoundedCornerShape(8.dp)))
+        }
+        Text(label, Modifier.width(136.dp).padding(start = 10.dp), fontSize = 14.sp, color = Palette.Ink, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -470,9 +518,9 @@ private fun Roles(s: DeckStats) {
             val scale = maxOf(n, target, 1) * 1.15f
             Column(Modifier.fillMaxWidth().appear(i).clickable { open = if (open == role) null else role }.padding(vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.width(150.dp)) {
-                        Text(role.label, fontFamily = Cinzel, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Palette.Ink)
-                        Text(role.hint, style = MaterialTheme.typography.labelSmall, color = Palette.InkSoft)
+                    Column(Modifier.width(190.dp)) {
+                        Text(role.label, fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Palette.Ink)
+                        Text(role.hint, style = MaterialTheme.typography.bodySmall, color = Palette.InkSoft)
                     }
                     Box(Modifier.weight(1f).height(26.dp)) {
                         Canvas(Modifier.fillMaxWidth().height(26.dp)) {
@@ -484,17 +532,16 @@ private fun Roles(s: DeckStats) {
                                 drawLine(Palette.Ink, Offset(x, -2f), Offset(x, size.height + 2f), strokeWidth = 3f, cap = StrokeCap.Round)
                             }
                         }
-                        Text("$n", Modifier.align(Alignment.CenterStart).padding(start = 10.dp), fontWeight = FontWeight.Bold, color = Palette.OnAccent, fontSize = 13.sp)
                     }
-                    Spacer(Modifier.width(10.dp))
+                    Text("$n", Modifier.width(44.dp).padding(start = 10.dp), fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Palette.Ink)
                     Text(
                         when {
                             target == 0 -> ""
-                            n >= target -> "✓ $target+"
+                            n >= target -> "✓ enough"
                             else -> "${target - n} short"
                         },
-                        Modifier.width(78.dp),
-                        style = MaterialTheme.typography.labelMedium,
+                        Modifier.width(104.dp),
+                        fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 15.sp,
                         color = if (target == 0 || n >= target) Palette.Sage else Palette.Terracotta,
                     )
                 }
@@ -502,13 +549,13 @@ private fun Roles(s: DeckStats) {
                     val cards = s.roles[role].orEmpty()
                     Text(
                         if (cards.isEmpty()) "None found." else cards.joinToString(" · ") { it.name },
-                        Modifier.padding(start = 150.dp, top = 4.dp),
+                        Modifier.padding(start = 190.dp, top = 4.dp),
                         style = MaterialTheme.typography.bodySmall, color = Palette.Ink,
                     )
                 }
             }
         }
-        Text("Tap a role to see its cards. The dark line marks the guideline.", style = MaterialTheme.typography.labelSmall, color = Palette.InkSoft)
+        Text("Tap a role to see its cards. The dark line marks the guideline.", style = MaterialTheme.typography.bodySmall, color = Palette.InkSoft)
     }
 }
 
@@ -594,29 +641,103 @@ private fun LandDropsPanel(s: DeckStats) {
 
 @Composable
 private fun FindCardPanel(s: DeckStats) {
-    val choices = remember(s) { s.library.groupingBy { it.name }.eachCount().toList().sortedBy { it.first } }
-    var picked by remember(s) { mutableStateOf(choices.firstOrNull { (n, _) -> s.library.first { it.name == n }.rules.type.isLand.not() } ?: choices.firstOrNull()) }
+    // In a singleton deck every card is as likely as any other, so what matters is finding *any*
+    // card that does a job; specific cards are offered only when the deck runs several copies.
+    val choices = remember(s) {
+        val kinds = Role.entries.mapNotNull { r -> s.roleCount(r).takeIf { it > 0 }?.let { "Any ${r.label.lowercase()} ($it)" to it } } +
+            listOf("Any land (${s.lands})" to s.lands)
+        val copies = s.library.groupingBy { it.name }.eachCount().filter { it.value > 1 && !s.library.first { c -> c.name == it.key }.rules.type.isBasic }
+            .toList().sortedBy { it.first }.map { (n, c) -> "$n ×$c" to c }
+        kinds + copies
+    }
+    var picked by remember(s) { mutableStateOf(choices.firstOrNull()) }
     var menu by remember { mutableStateOf(false) }
-    Panel("Finding a card", "Chance of having drawn it by each turn, on the play") {
+    Panel("Finding what you need", "Chance of having drawn at least one by each turn, on the play") {
         Box {
-            OrnateButton((picked?.first ?: "Pick a card") + " ▾", { menu = true }, Modifier.fillMaxWidth(), height = 40.dp, textStyle = MaterialTheme.typography.labelMedium)
+            OrnateButton((picked?.first ?: "Pick") + " ▾", { menu = true }, Modifier.fillMaxWidth(), height = 40.dp, textStyle = MaterialTheme.typography.labelMedium)
             DropdownMenu(menu, { menu = false }, Modifier.heightIn(max = 360.dp)) {
-                choices.forEach { c ->
-                    DropdownMenuItem({ Text(c.first + if (c.second > 1) " ×${c.second}" else "") }, { picked = c; menu = false })
-                }
+                choices.forEach { c -> DropdownMenuItem({ Text(c.first) }, { picked = c; menu = false }) }
             }
         }
         Spacer(Modifier.height(10.dp))
         val pick = picked ?: return@Panel
         val p = grow(100)
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(1, 2, 3, 4, 5, 6, 8, 10).forEach { t ->
                 val chance = s.drawnBy(pick.second, t)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Turn $t", Modifier.width(56.dp), style = MaterialTheme.typography.labelSmall, color = Palette.InkSoft)
+                    Text("Turn $t", Modifier.width(64.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.InkSoft)
                     Box(Modifier.weight(1f)) { Meter((chance * p).toFloat(), Palette.Ochre, pct(chance)) }
                 }
             }
+        }
+    }
+}
+
+// ---- Bracket ---------------------------------------------------------------------------
+
+private val BRACKET_NAMES = mapOf(1 to "Exhibition", 2 to "Core", 3 to "Upgraded", 4 to "Optimized", 5 to "cEDH")
+
+@Composable
+private fun BracketPage(s: DeckStats) {
+    val p = grow(100)
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // The five brackets as steps, this deck's one raised and filled.
+        Row(Modifier.appear(0), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            (1..5).forEach { b ->
+                val on = b == s.bracket
+                val h = (46 + b * 14).dp
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        Modifier.width(78.dp).height(h * (if (on) p else 1f).coerceAtLeast(0.3f))
+                            .background(if (on) Palette.Terracotta else Palette.Paper, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                            .border(1.5.dp, if (on) Palette.Terracotta else Palette.Line, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("$b", fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = if (on) Palette.OnAccent else Palette.InkSoft)
+                    }
+                    Text(BRACKET_NAMES.getValue(b), fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (on) Palette.Terracotta else Palette.InkSoft)
+                }
+            }
+        }
+        Text(
+            "Bracket ${s.bracket} · ${BRACKET_NAMES.getValue(s.bracket)}",
+            Modifier.appear(1), fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = Palette.Ink,
+        )
+        Text(
+            when (s.bracket) {
+                2 -> "No Game Changers, no mass land denial and few tutors or extra turns: a Core deck. If it's built on purpose to be casual or themed above all, call it Bracket 1."
+                3 -> "Up to three Game Changers, or several tutors or extra turns: an Upgraded deck."
+                else -> "More than three Game Changers or mass land denial: at least Optimized. A deck tuned to win as fast as possible is Bracket 5 (cEDH)."
+            },
+            Modifier.appear(1).fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, color = Palette.InkSoft, textAlign = TextAlign.Center,
+        )
+        Panels(
+            { BracketRule("Game Changers", "${s.gameChangers.size}", "Up to 3 in Bracket 3, any number in 4", s.gameChangers, s.gameChangers.size > 3, s.gameChangers.isNotEmpty()) },
+            { BracketRule("Mass land denial", "${s.landDenial.size}", "Only in Brackets 4 and 5", s.landDenial, s.landDenial.isNotEmpty(), false) },
+            { BracketRule("Extra turns", "${s.extraTurns.size}", "Few, and not chained, below Bracket 4", s.extraTurns, false, s.extraTurns.size > 1) },
+            { BracketRule("Tutors", "${s.tutors.size}", "Few in Brackets 1 and 2", s.tutors, false, s.tutors.size > 3) },
+        )
+        Text(
+            "Two-card infinite combos also count (none below Bracket 3, none early in Bracket 3) but can't be detected from the cards alone: check those yourself.",
+            Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Palette.InkSoft, textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun BracketRule(title: String, value: String, rule: String, cards: List<PaperCard>, pushesTo4: Boolean, pushesTo3: Boolean) {
+    Panel(title, rule) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                value, fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 30.sp,
+                color = when { pushesTo4 -> Palette.Terracotta; pushesTo3 -> Palette.Ochre; else -> Palette.Sage },
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                if (cards.isEmpty()) "None." else cards.joinToString(" · ") { it.name },
+                style = MaterialTheme.typography.bodyMedium, color = Palette.Ink,
+            )
         }
     }
 }

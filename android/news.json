@@ -707,6 +707,12 @@
       "title": "v1.72 · Deck analysis",
       "body": "New Analysis button in the deck builder. Overview: mana curve, card types, colored symbols against the lands that make each color, and a suggested land count. Roles: ramp, card draw, removal, wipes, counters, protection and tutors next to the usual Commander guidelines. Odds: lands in the opening hand, hitting land drops, commander on curve and when you draw any card. Sample hand: deal 7, mulligan and draw turn by turn.",
       "link": null
+    },
+    {
+      "id": "v1.73.0",
+      "title": "v1.73 · Deck analysis: brackets",
+      "body": "• New Bracket page for Commander decks: Game Changers, mass land denial, extra turns and tutors decide the bracket, with the cards that count.\n• Clearer tabs, bigger and bolder text in the charts.\n• Suggested lands now count all your ramp, and say what they counted.\n• Odds: chance of finding any ramp, draw, removal or land by each turn (in a singleton deck every card is as likely as any other).",
+      "link": null
     }
   ]
 }
