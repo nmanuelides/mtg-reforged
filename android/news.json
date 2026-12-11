@@ -761,6 +761,12 @@
       "title": "v1.81 · Basic land split",
       "body": "Deck analysis suggests how many of each basic land to play: your basics are split like the colored symbols in your spells' costs, with how many to add or cut of each.",
       "link": null
+    },
+    {
+      "id": "v1.82.0",
+      "title": "v1.82 · 100 simulated hands",
+      "body": "The Sample hand tab deals 100 random opening hands and shows how often they had 0, 1, 2... lands and 0, 1, 2... creatures. Tap Simulate again for a new batch.",
+      "link": null
     }
   ]
 }

@@ -837,6 +837,61 @@ private fun SampleHand(s: DeckStats) {
             OrnateButton("Mulligan", { newHand(mulligans + 1) }, icon = Icons.Default.Replay, accent = Palette.Plum, enabled = mulligans < 6)
             OrnateButton("Draw", { drawn++ }, icon = Icons.Default.Layers, accent = Palette.Slate, enabled = toBottom - free <= 0 && drawn < shuffle.size)
         }
+        Spacer(Modifier.height(6.dp))
+        SimulatedHands(s)
+    }
+}
+
+/** 100 random opening hands of 7: how often each number of lands and of creatures came up. */
+@Composable
+private fun SimulatedHands(s: DeckStats) {
+    var run by remember(s) { mutableIntStateOf(0) }
+    val hands = 100
+    val result = remember(s, run) {
+        val lands = IntArray(8)
+        val creatures = IntArray(8)
+        repeat(hands) {
+            val hand = s.library.shuffled().take(7)
+            lands[hand.count { it.rules.type.isLand }]++
+            creatures[hand.count { it.rules.type.isCreature }]++
+        }
+        lands to creatures
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionLabel("$hands simulated hands")
+            Spacer(Modifier.width(12.dp))
+            OrnateButton("Simulate again", { run++ }, icon = Icons.Default.Autorenew, accent = Palette.Slate)
+        }
+        androidx.compose.runtime.key(run) {
+            Panels(
+                { HandSpread("Lands in the hand", result.first, hands, Color(0xFF8C6A4F), "land") },
+                { HandSpread("Creatures in the hand", result.second, hands, Palette.Sage, "creature") },
+            )
+        }
+    }
+}
+
+@Composable
+private fun HandSpread(title: String, counts: IntArray, hands: Int, color: Color, noun: String) {
+    val last = counts.indexOfLast { it > 0 }.coerceAtLeast(0)
+    val avg = counts.withIndex().sumOf { (n, c) -> n * c } / hands.toDouble()
+    Panel(title, "Average %.1f per hand".format(avg)) {
+        val p = grow(150)
+        val top = (counts.maxOrNull() ?: 1).coerceAtLeast(1)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            (0..last).forEach { n ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (n == 0) "No ${noun}s" else "$n $noun${if (n > 1) "s" else ""}",
+                        Modifier.width(104.dp), fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Palette.Ink,
+                    )
+                    Box(Modifier.weight(1f)) {
+                        Meter(counts[n] / top.toFloat() * p, color, "${(counts[n] * 100 / hands)}%")
+                    }
+                }
+            }
+        }
     }
 }
 
