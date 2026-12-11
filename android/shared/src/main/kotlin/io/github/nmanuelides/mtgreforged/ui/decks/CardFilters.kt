@@ -220,7 +220,7 @@ data class CardFilter(
 
     /** With one printing per card, a budget filter cares about the cheapest printing. */
     private fun priceOf(card: PaperCard): Float? =
-        (if (hideDuplicates && sets.isEmpty() && artist.isBlank()) CardPrices.cheapest(card.name) else CardPrices.of(card))?.retail
+        (if (hideDuplicates && sets.isEmpty() && artist.isBlank()) CardPrices.cheapest(card.name) ?: CardPrices.of(card) else CardPrices.of(card))?.retail
 
     private fun comparator(): Comparator<PaperCard> {
         val byName = compareBy<PaperCard> { it.name }
@@ -231,7 +231,7 @@ data class CardFilter(
             SortBy.Rarity -> compareBy { it.rarity.ordinal }
             SortBy.Power -> compareBy(nullsFirst()) { it.rules.power?.toIntOrNull() }
             SortBy.Toughness -> compareBy(nullsFirst()) { it.rules.toughness?.toIntOrNull() }
-            SortBy.Price -> compareBy(nullsLast()) { priceOf(it) }
+            SortBy.Price -> compareBy { priceOf(it) ?: if (descending) -1f else Float.MAX_VALUE }
             SortBy.Newest -> compareBy { -(StaticData.instance().getCardEdition(it.edition)?.date?.time ?: 0L) }
             SortBy.Type -> compareBy { card ->
                 TYPE_ORDER.indexOfFirst { t -> card.rules.type.coreTypes.any { it.name == t } }.let { if (it < 0) TYPE_ORDER.size else it }

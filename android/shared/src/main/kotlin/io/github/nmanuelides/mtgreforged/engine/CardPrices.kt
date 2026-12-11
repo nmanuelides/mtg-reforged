@@ -113,7 +113,11 @@ object CardPrices {
 
     private fun Index.price(i: Int, exact: Boolean) = CardPrice(retail[i], buylist[i], stock[i], BASE + urls[i], exact)
 
-    private fun nameKey(name: String) = name.substringBefore(" // ").trim().lowercase()
+    private fun nameKey(name: String) =
+        java.text.Normalizer.normalize(name.substringBefore(" // ").trim(), java.text.Normalizer.Form.NFD)
+            .replace(MARKS, "").lowercase()
+
+    private val MARKS = Regex("\\p{M}+")
 
     private fun skuKey(set: String, number: String) = set.uppercase() + "-" + number.uppercase().trimStart('0')
 
