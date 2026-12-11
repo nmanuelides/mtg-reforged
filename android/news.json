@@ -755,6 +755,12 @@
       "title": "v1.80 · Deck legality",
       "body": "Deck analysis has a Legality tab for 60-card decks: it checks Standard, Pioneer, Modern, Pauper, Legacy and Vintage and lists what breaks each one. The sample hand shows how many lands, creatures and other spells it holds.",
       "link": null
+    },
+    {
+      "id": "v1.81.0",
+      "title": "v1.81 · Basic land split",
+      "body": "Deck analysis suggests how many of each basic land to play: your basics are split like the colored symbols in your spells' costs, with how many to add or cut of each.",
+      "link": null
     }
   ]
 }

@@ -202,6 +202,27 @@ internal class DeckStats(
         Triple(pip, pips, sources)
     }.filter { it.second > 0 || it.third > 0 }
 
+    /**
+     * The deck's basic lands (Plains to Forest, snow ones too) split again by colour, in the same
+     * proportion as the coloured symbols in the costs (largest remainders get the leftovers).
+     * Per colour: (pip, basics of it now, basics suggested).
+     */
+    val basicsTotal: Int = library.count { basicPipOf(it) != null }
+    val basicSplit: List<Triple<ManaPip, Int, Int>> = run {
+        val asked = colors.filter { it.second > 0 }
+        val total = asked.sumOf { it.second }
+        if (basicsTotal == 0 || total == 0) return@run emptyList()
+        val exact = asked.map { it.first to basicsTotal * it.second / total.toDouble() }
+        val floors = exact.associate { (pip, x) -> pip to x.toInt() }.toMutableMap()
+        var left = basicsTotal - floors.values.sum()
+        exact.sortedByDescending { (_, x) -> x - x.toInt() }.forEach { (pip, _) -> if (left > 0) { floors[pip] = floors.getValue(pip) + 1; left-- } }
+        val now = library.mapNotNull { basicPipOf(it) }.groupingBy { it }.eachCount()
+        // Colours with basics but no symbols show too, suggesting none.
+        (asked.map { it.first } + now.keys.filter { k -> asked.none { it.first == k } }).map { pip ->
+            Triple(pip, now[pip] ?: 0, floors[pip] ?: 0)
+        }
+    }
+
     val roles: Map<Role, List<PaperCard>> = Role.entries.associateWith { role -> library.filter { role in rolesOf(it) }.distinct() }
     fun roleCount(role: Role) = library.count { role in rolesOf(it) }
 
@@ -218,6 +239,27 @@ internal class DeckStats(
 private val GAME_CHANGERS = "Ad Nauseam|Ancient Tomb|Aura Shards|Biorhythm|Bolas's Citadel|Braids, Cabal Minion|Chrome Mox|Coalition Victory|Consecrated Sphinx|Crop Rotation|Cyclonic Rift|Demonic Tutor|Drannith Magistrate|Enlightened Tutor|Farewell|Field of the Dead|Fierce Guardianship|Force of Will|Gaea's Cradle|Gamble|Gifts Ungiven|Glacial Chasm|Grand Arbiter Augustin IV|Grim Monolith|Humility|Imperial Seal|Intuition|Jeska's Will|Lion's Eye Diamond|Mana Vault|Mishra's Workshop|Mox Diamond|Mystical Tutor|Narset, Parter of Veils|Natural Order|Necropotence|Notion Thief|Opposition Agent|Orcish Bowmasters|Panoptic Mirror|Rhystic Study|Seedborn Muse|Serra's Sanctum|Smothering Tithe|Survival of the Fittest|Teferi's Protection|Tergrid, God of Fright|Thassa's Oracle|The One Ring|The Tabernacle at Pendrell Vale|Underworld Breach|Vampiric Tutor|Worldly Tutor".split('|').toSet()
 
 private val LAND_DENIAL = Regex("""destroy all (nonbasic )?lands|each player sacrifices (all|\w+) lands|lands don't untap|return all lands|destroy all permanents|exile all lands""")
+
+/** The colour of a basic land (snow-covered too); null for anything else. */
+private fun basicPipOf(card: PaperCard): ManaPip? {
+    if (!card.rules.type.isBasic || !card.rules.type.isLand) return null
+    return when (card.name.removePrefix("Snow-Covered ")) {
+        "Plains" -> ManaPip.White
+        "Island" -> ManaPip.Blue
+        "Swamp" -> ManaPip.Black
+        "Mountain" -> ManaPip.Red
+        "Forest" -> ManaPip.Green
+        else -> null
+    }
+}
+
+private fun ManaPip.basicName(): String = when (this) {
+    ManaPip.White -> "Plains"
+    ManaPip.Blue -> "Island"
+    ManaPip.Black -> "Swamp"
+    ManaPip.Red -> "Mountain"
+    else -> "Forest"
+}
 
 private fun ManaPip.toColorByte(): Byte = when (this) {
     ManaPip.White -> MagicColor.WHITE
@@ -375,6 +417,7 @@ private fun Overview(s: DeckStats) {
             { CurvePanel(s) },
             { TypesPanel(s) },
             { ColorsPanel(s) },
+            { BasicsPanel(s) },
         )
     }
 }
@@ -896,6 +939,44 @@ private fun FormatPanel(c: FormatCheck) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BasicsPanel(s: DeckStats) {
+    Panel("Basic lands", "Your ${s.basicsTotal} basic lands split like the colored symbols in the costs") {
+        if (s.basicSplit.isEmpty()) {
+            Text(
+                if (s.basicsTotal == 0) "No basic lands in the deck yet." else "No colored symbols in the costs to split them by.",
+                style = MaterialTheme.typography.bodyMedium, color = Palette.InkSoft,
+            )
+            return@Panel
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            s.basicSplit.forEach { (pip, now, suggested) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ManaSymbol(pip, 26.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(pip.basicName(), Modifier.weight(1f), fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Palette.Ink)
+                    Text("$suggested", fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = pip.ink())
+                    Spacer(Modifier.width(10.dp))
+                    val diff = suggested - now
+                    Text(
+                        when {
+                            diff > 0 -> "now $now · add $diff"
+                            diff < 0 -> "now $now · cut ${-diff}"
+                            else -> "now $now · right"
+                        },
+                        Modifier.width(118.dp), style = MaterialTheme.typography.bodyMedium,
+                        color = if (diff == 0) Palette.Sage else Palette.Terracotta, fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Text(
+                "Dual lands and other nonbasic lands aren't moved: only the basics are split again.",
+                style = MaterialTheme.typography.bodySmall, color = Palette.InkSoft,
+            )
         }
     }
 }
