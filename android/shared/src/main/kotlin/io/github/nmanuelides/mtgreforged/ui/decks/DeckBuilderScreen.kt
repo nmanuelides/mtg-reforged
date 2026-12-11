@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material.icons.filled.Check
 import io.github.nmanuelides.mtgreforged.ui.components.landIn
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -1429,9 +1430,12 @@ private fun DeckGallery(
                         if (n > 1) {
                             Text(
                                 "×$n",
-                                Modifier.align(Alignment.TopEnd).padding(4.dp)
-                                    .background(Palette.Terracotta, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
-                                fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Palette.OnAccent,
+                                Modifier.align(Alignment.TopEnd).padding(5.dp)
+                                    .shadow(6.dp, CircleShape)
+                                    .background(Palette.Terracotta, CircleShape)
+                                    .border(2.dp, androidx.compose.ui.graphics.Color.White, CircleShape)
+                                    .padding(horizontal = 11.dp, vertical = 3.dp),
+                                fontFamily = Cinzel, fontWeight = FontWeight.Black, fontSize = 19.sp, color = androidx.compose.ui.graphics.Color.White,
                             )
                         }
                         if (commanderFormat && canLead(card) && !idea) {

@@ -743,6 +743,12 @@
       "title": "v1.78 · Double-faced cards",
       "body": "Double-faced cards show their other side. In a game, holding a card shows both faces. In the card viewer (search, collection, deck builder) a Flip button turns the card over.",
       "link": null
+    },
+    {
+      "id": "v1.79.0",
+      "title": "v1.79 · Clearer card counts",
+      "body": "In the deck builder, the number of copies on each card is bigger, with a white border and a shadow.",
+      "link": null
     }
   ]
 }
