@@ -749,6 +749,12 @@
       "title": "v1.79 · Clearer card counts",
       "body": "In the deck builder, the number of copies on each card is bigger, with a white border and a shadow.",
       "link": null
+    },
+    {
+      "id": "v1.80.0",
+      "title": "v1.80 · Deck legality",
+      "body": "Deck analysis has a Legality tab for 60-card decks: it checks Standard, Pioneer, Modern, Pauper, Legacy and Vintage and lists what breaks each one. The sample hand shows how many lands, creatures and other spells it holds.",
+      "link": null
     }
   ]
 }

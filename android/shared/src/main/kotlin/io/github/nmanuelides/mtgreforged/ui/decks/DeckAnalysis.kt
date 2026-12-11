@@ -252,7 +252,7 @@ private fun pct(p: Double) = "${(p * 100).roundToInt()}%"
 
 // ---- The dialog --------------------------------------------------------------------
 
-private enum class Tab(val label: String) { Overview("Overview"), Bracket("Bracket"), Roles("Roles"), Odds("Odds"), Hand("Sample hand") }
+private enum class Tab(val label: String) { Overview("Overview"), Bracket("Bracket"), Legality("Legality"), Roles("Roles"), Odds("Odds"), Hand("Sample hand") }
 
 /** A big window with charts that sum the deck up at a glance; the sample hand tab plays out opening hands. */
 @Composable
@@ -273,7 +273,7 @@ internal fun DeckAnalysisDialog(draft: DeckDraft, format: Engine.Format, onDismi
             Modifier.horizontalScroll(rememberScrollState()).border(1.5.dp, Palette.LineStrong, RoundedCornerShape(10.dp)).padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Tab.entries.filter { it != Tab.Bracket || format == Engine.Format.Commander }.forEach { t ->
+            Tab.entries.filter { (it != Tab.Bracket || format == Engine.Format.Commander) && (it != Tab.Legality || format == Engine.Format.Constructed) }.forEach { t ->
                 val on = t == tab
                 Text(
                     t.label,
@@ -293,6 +293,7 @@ internal fun DeckAnalysisDialog(draft: DeckDraft, format: Engine.Format, onDismi
             } else when (tab) {
                 Tab.Overview -> Overview(stats)
                 Tab.Bracket -> BracketPage(stats)
+                Tab.Legality -> LegalityPage(stats)
                 Tab.Roles -> Roles(stats)
                 Tab.Odds -> Odds(stats)
                 Tab.Hand -> SampleHand(stats)
@@ -766,10 +767,18 @@ private fun SampleHand(s: DeckStats) {
             when {
                 toBottom - free > 0 -> "Mulligan $mulligans: tap ${toBottom - free} card${if (toBottom - free > 1) "s" else ""} to put on the bottom."
                 drawn > 7 -> "Turn ${drawn - 7 + 1} (on the draw: turn ${drawn - 7})."
-                else -> "Opening hand · ${hand.count { it.value.rules.type.isLand }} lands"
+                else -> "Opening hand"
             },
             style = MaterialTheme.typography.titleSmall, color = if (toBottom - free > 0) Palette.Terracotta else Palette.Ink,
         )
+        // What the hand holds right now.
+        val lands = hand.count { it.value.rules.type.isLand }
+        val creatures = hand.count { it.value.rules.type.isCreature }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            HandCount(lands, if (lands == 1) "land" else "lands", Palette.Sage)
+            HandCount(creatures, if (creatures == 1) "creature" else "creatures", Palette.Terracotta)
+            HandCount(hand.size - lands - creatures, if (hand.size - lands - creatures == 1) "other spell" else "other spells", Palette.Slate)
+        }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val perRow = 7
             val w = ((maxWidth - 8.dp * (perRow - 1)) / perRow).coerceAtMost(150.dp)
@@ -803,5 +812,90 @@ private fun DealtCard(card: PaperCard, width: Dp, order: Int, enabled: Boolean, 
         },
     ) {
         CardTile(ui, width, showTapped = false, onClick = if (enabled) onBottom else null)
+    }
+}
+
+@Composable
+private fun HandCount(value: Int, label: String, color: Color) {
+    Row(
+        Modifier.background(color.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+            .border(1.5.dp, color, RoundedCornerShape(10.dp))
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("$value", fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = color)
+        Spacer(Modifier.width(8.dp))
+        Text(label, fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Palette.Ink)
+    }
+}
+
+// ---- Legality --------------------------------------------------------------------------
+
+/** Why a 60-card deck is or isn't legal in one constructed format. */
+private class FormatCheck(val name: String, val problems: List<Pair<String, List<String>>>) {
+    val legal get() = problems.isEmpty()
+}
+
+/** The deck against each constructed format: size, copies, banned / restricted cards and sets. */
+private fun formatChecks(library: List<PaperCard>): List<FormatCheck> {
+    val copies = library.groupingBy { it.name }.eachCount()
+    val distinct = library.distinctBy { it.name }
+    val tooMany = distinct.filter { c ->
+        !forge.deck.DeckFormat.canHaveAnyNumberOf(c) &&
+            copies.getValue(c.name) > (forge.deck.DeckFormat.canHaveSpecificNumberInDeck(c) ?: 4)
+    }.map { "${it.name} (${copies.getValue(it.name)})" }
+    return Engine.Legality.entries.filter { it != Engine.Legality.Any }.mapNotNull { l ->
+        val format = runCatching { forge.model.FModel.getFormats().getFormat(l.name) }.getOrNull() ?: return@mapNotNull null
+        val problems = mutableListOf<Pair<String, List<String>>>()
+        if (library.size < 60) problems += "Only ${library.size} cards: needs at least 60" to emptyList()
+        if (tooMany.isNotEmpty()) problems += "More than 4 copies" to tooMany
+        val banned = format.bannedCardNames.toSet()
+        val restricted = format.restrictedCards.toSet()
+        val illegal = distinct.filter { runCatching { !format.filterRules.test(it) }.getOrDefault(false) }
+        illegal.filter { it.name in banned }.takeIf { it.isNotEmpty() }?.let { problems += "Banned" to it.map { c -> c.name } }
+        illegal.filter { it.name !in banned }.takeIf { it.isNotEmpty() }?.let {
+            problems += (if (l == Engine.Legality.Pauper) "Not common, or not in the format" else "Not in the format's sets") to it.map { c -> c.name }
+        }
+        distinct.filter { it.name in restricted && copies.getValue(it.name) > 1 }.takeIf { it.isNotEmpty() }
+            ?.let { problems += "Restricted: only 1 copy allowed" to it.map { c -> c.name } }
+        FormatCheck(l.label, problems)
+    }
+}
+
+@Composable
+private fun LegalityPage(s: DeckStats) {
+    val checks = remember(s) { runCatching { formatChecks(s.library) }.getOrDefault(emptyList()) }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val legalIn = checks.filter { it.legal }.joinToString(", ") { it.name }
+        Text(
+            if (legalIn.isEmpty()) "Not legal in any constructed format yet" else "Legal in $legalIn",
+            Modifier.appear(0).fillMaxWidth(), fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 22.sp,
+            color = Palette.Ink, textAlign = TextAlign.Center,
+        )
+        Panels(*checks.mapIndexed { i, c -> @Composable { Box(Modifier.appear(i + 1)) { FormatPanel(c) } } }.toTypedArray())
+    }
+}
+
+@Composable
+private fun FormatPanel(c: FormatCheck) {
+    val color = if (c.legal) Palette.Sage else Palette.Terracotta
+    Panel(c.name) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(34.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
+                    Text(if (c.legal) "✓" else "✗", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.White)
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(if (c.legal) "Legal" else "Not legal", fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = color)
+            }
+            c.problems.forEach { (why, cards) ->
+                Column {
+                    Text(why, fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Palette.Ink)
+                    if (cards.isNotEmpty()) {
+                        Text(cards.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Palette.InkSoft)
+                    }
+                }
+            }
+        }
     }
 }
