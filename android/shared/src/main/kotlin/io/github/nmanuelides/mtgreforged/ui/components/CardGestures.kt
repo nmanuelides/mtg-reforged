@@ -125,7 +125,16 @@ fun HoldZoom(card: CardUi, visible: Boolean, width: Dp = 300.dp, caption: String
             Modifier.graphicsLayer { scaleX = grow.value; scaleY = grow.value; alpha = grow.value },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CardTile(card, width, showTapped = false)
+            val back = card.backKey
+            if (back == null) {
+                CardTile(card, width, showTapped = false)
+            } else {
+                // Double-faced: both faces, a bit smaller so they fit side by side.
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    CardTile(card, width * 0.62f, showTapped = false)
+                    CardTile(card.copy(imageKey = back, foil = false), width * 0.62f, showTapped = false)
+                }
+            }
             caption?.let {
                 Spacer(Modifier.height(8.dp))
                 Pill(it, Palette.Slate)

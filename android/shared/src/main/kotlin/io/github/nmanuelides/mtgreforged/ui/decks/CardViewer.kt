@@ -196,7 +196,7 @@ internal fun CardViewer(
                             val ui = remember(printing) { CardUi.fromPaper(printing) }
                             var menu by remember { mutableStateOf(false) }
                             Box(Modifier.holdForMenu { menu = true }.rightClickRelease(Unit) { menu = true }) {
-                                CardTile(ui, cardWidth, showTapped = false)
+                                io.github.nmanuelides.mtgreforged.ui.components.FlippableCardTile(ui, cardWidth)
                                 CardImageMenu(ui, menu, ideaActions(draft, printing, collection)) { menu = false }
                             }
                         }

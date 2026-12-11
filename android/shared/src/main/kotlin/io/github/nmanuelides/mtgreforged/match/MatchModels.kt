@@ -28,6 +28,8 @@ data class CardUi(
     val controllerId: Int?,
     /** Goaded: it must attack each combat, and not the player who goaded it. Drawn with a red glow. */
     val goaded: Boolean = false,
+    /** Double-faced cards: the picture of the other face, null for one-faced cards. */
+    val backKey: String? = null,
 ) {
     companion object {
         fun from(cv: CardView, visible: Boolean = true): CardUi {
@@ -58,6 +60,9 @@ data class CardUi(
                 counters = cv.counters?.entrySet()?.map { it.element.toString() to it.count }.orEmpty(),
                 attachedToId = cv.attachedTo?.id,
                 controllerId = cv.controller?.id,
+                backKey = if (!visible || cv.isFaceDown) null else runCatching {
+                    cv.alternateState?.imageKey?.takeIf { it.isNotBlank() && it != state?.imageKey }
+                }.getOrNull(),
             )
         }
     }

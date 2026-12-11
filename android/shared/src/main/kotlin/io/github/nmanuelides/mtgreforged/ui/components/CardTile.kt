@@ -38,10 +38,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -323,4 +327,53 @@ private fun Badge(text: String, modifier: Modifier, color: Color, small: Boolean
         fontWeight = FontWeight.Bold,
         color = Color.White,
     )
+}
+
+/**
+ * [CardTile] with a button to turn double-faced cards over (a quick 3D flip). One-faced cards
+ * show as a plain tile.
+ */
+@Composable
+fun FlippableCardTile(card: CardUi, width: Dp, modifier: Modifier = Modifier) {
+    val back = card.backKey
+    if (back == null) {
+        Box(modifier) { CardTile(card, width, showTapped = false) }
+        return
+    }
+    var flipped by androidx.compose.runtime.remember(card.imageKey) { androidx.compose.runtime.mutableStateOf(false) }
+    val turn by animateFloatAsState(if (flipped) 180f else 0f, tween(420, easing = FastOutSlowInEasing), label = "flip")
+    val backUp = turn > 90f
+    Box(modifier) {
+        Box(
+            Modifier.graphicsLayer {
+                rotationY = if (backUp) turn - 180f else turn
+                cameraDistance = 14f * density
+            },
+        ) {
+            CardTile(if (backUp) card.copy(imageKey = back, foil = false) else card, width, showTapped = false)
+        }
+        androidx.compose.material3.Surface(
+            onClick = { flipped = !flipped },
+            shape = androidx.compose.foundation.shape.CircleShape,
+            color = Palette.Ink.copy(alpha = 0.82f),
+            contentColor = Color.White,
+            border = androidx.compose.foundation.BorderStroke(2.dp, Palette.Ochre),
+            shadowElevation = 6.dp,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
+        ) {
+            androidx.compose.foundation.layout.Row(
+                Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Default.Autorenew, null,
+                    Modifier.size(20.dp),
+                )
+                Text(
+                    if (flipped) "  Front" else "  Flip",
+                    fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White,
+                )
+            }
+        }
+    }
 }

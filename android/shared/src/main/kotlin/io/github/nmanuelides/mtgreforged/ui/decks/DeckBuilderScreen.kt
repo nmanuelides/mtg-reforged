@@ -310,6 +310,7 @@ fun CardUi.Companion.fromPaper(card: PaperCard): CardUi {
         id = System.identityHashCode(card),
         name = card.name,
         imageKey = card.getImageKey(false),
+        backKey = runCatching { card.getImageKey(true).takeIf { card.hasBackFace() } }.getOrNull(),
         manaCost = rules.manaCost.toString(),
         typeLine = rules.type.toString(),
         text = rules.oracleText.orEmpty().replace("\\n", "\n"),
