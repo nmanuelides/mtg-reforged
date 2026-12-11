@@ -91,6 +91,11 @@ fun ReforgedApp(model: AppModel) {
     fun decksOf(fmt: Engine.Format): List<Engine.DeckEntry> =
         if (fmt == Engine.Format.Constructed) legalConstructed.orEmpty() else decks[fmt].orEmpty()
     var selections by remember { mutableStateOf<Map<Int, Engine.DeckEntry>>(emptyMap()) }
+    fun chooseLegality(l: Engine.Legality) {
+        legality = l
+        selections = emptyMap()
+        gamePrefs.edit().putString("legality", l.name).apply()
+    }
     var browsing by remember { mutableStateOf<Pair<Engine.Format, Int>?>(null) }
     // Deck editor: which deck (null = new) and whether to open on the importer.
     var collecting by remember { mutableStateOf(false) }
@@ -153,7 +158,14 @@ fun ReforgedApp(model: AppModel) {
                 emptyText = when {
                     fmt != Engine.Format.Constructed || legality == Engine.Legality.Any -> "No decks yet. Build or import one."
                     legalConstructed == null -> "Checking which decks are legal in ${legality.label}… Come back in a moment."
-                    else -> "No deck is legal in ${legality.label}. Build or import one, or pick another format in Game settings."
+                    else -> "No deck is legal in ${legality.label}. Build or import one, or pick another format above."
+                },
+                formatBar = {
+                    io.github.nmanuelides.mtgreforged.ui.home.DeckFormatBar(
+                        format = fmt, legality = legality,
+                        onFormat = { f -> format = f; selections = emptyMap(); browsing = f to slot },
+                        onLegality = ::chooseLegality,
+                    )
                 },
             )
         }
@@ -173,11 +185,7 @@ fun ReforgedApp(model: AppModel) {
                     onFormat = { format = it; selections = emptyMap() },
                     legality = legality,
                     checkingDecks = format == Engine.Format.Constructed && legalConstructed == null,
-                    onLegality = {
-                        legality = it
-                        selections = emptyMap()
-                        gamePrefs.edit().putString("legality", it.name).apply()
-                    },
+                    onLegality = ::chooseLegality,
                     art = landingArt,
                     saved = saved,
                     onContinue = {

@@ -731,6 +731,12 @@
       "title": "v1.76 · Price sort",
       "body": "Sorting by price works for cards with accents in their name (like Grishnákh or Éomer), and cards with no price always go last.",
       "link": null
+    },
+    {
+      "id": "v1.77.0",
+      "title": "v1.77 · Format picker in Decks",
+      "body": "The Decks screen has its own format picker at the top: Commander or Constructed, and for Constructed the format (Standard, Modern...). It's the same choice as in Game settings.",
+      "link": null
     }
   ]
 }

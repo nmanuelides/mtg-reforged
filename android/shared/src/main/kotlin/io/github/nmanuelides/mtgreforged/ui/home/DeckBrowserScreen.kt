@@ -64,6 +64,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -155,10 +156,14 @@ fun DeckBrowserScreen(
     onDelete: (DeckEntry) -> Unit = {},
     /** Shown when [decks] is empty, e.g. no deck is legal in the chosen format. */
     emptyText: String = "No decks yet. Build or import one.",
+    /** The format picker at the top (game mode, and the Constructed format); null hides it. */
+    formatBar: (@Composable () -> Unit)? = null,
 ) {
     if (decks.isEmpty()) {
         BackHandler(onBack = onBack)
-        Box(Modifier.fillMaxSize().parchment().ornateFrame(inset = 6.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxSize().parchment().ornateFrame(inset = 6.dp)) {
+        if (formatBar != null) Box(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp)) { formatBar() }
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             Column(Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 SectionLabel(title)
                 Spacer(Modifier.height(12.dp))
@@ -170,6 +175,7 @@ fun DeckBrowserScreen(
                     OrnateButton("Import", onImport, icon = Icons.Default.FileDownload, accent = Palette.Slate, frameColor = Palette.Slate)
                 }
             }
+        }
         }
         return
     }
@@ -197,7 +203,10 @@ fun DeckBrowserScreen(
     }
 
     EntranceScope {
-    BoxWithConstraints(Modifier.fillMaxSize().parchment().ornateFrame(inset = 6.dp)) {
+    Column(Modifier.fillMaxSize().parchment().ornateFrame(inset = 6.dp)) {
+    if (formatBar != null) Box(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 14.dp, end = 14.dp, top = 14.dp)) { formatBar() }
+    val topInset = if (formatBar != null) Modifier else Modifier.statusBarsPadding()
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
         val wide = maxWidth > maxHeight
         val content: @Composable (Modifier, Modifier) -> Unit = { artModifier, sheetModifier ->
             // Tablet: the sheet places the card itself, in a grid with the stats.
@@ -285,21 +294,22 @@ fun DeckBrowserScreen(
                     MenuItem("Import", Icons.Default.FileDownload, Palette.Slate, onClick = onImport),
                     if (entry.custom) MenuItem("Delete deck", Icons.Default.Delete, Palette.Terracotta) { onDelete(entry) } else null,
                 ),
-                modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(10.dp),
+                modifier = Modifier.fillMaxSize().then(topInset).navigationBarsPadding().padding(10.dp),
             )
         } else if (wide) {
-            Row(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(14.dp)) {
+            Row(Modifier.fillMaxSize().then(topInset).navigationBarsPadding().padding(14.dp)) {
                 // A narrow portrait of the deck's art; the sheet gets the rest of the width.
                 content(Modifier, Modifier.fillMaxSize())
             }
         } else {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(14.dp)) {
+            Column(Modifier.fillMaxSize().then(topInset).navigationBarsPadding().padding(14.dp)) {
                 content(
                     Modifier.fillMaxWidth().weight(0.28f).landIn(0),
                     Modifier.fillMaxWidth().weight(0.72f).padding(top = 10.dp),
                 )
             }
         }
+    }
     }
 
     }
@@ -751,6 +761,44 @@ private fun KeyCardsViewer(names: List<String>, start: Int, onDismiss: () -> Uni
                             CardImageMenu(ui, menu) { menu = false }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Picks which decks the browser shows: the game mode and, for Constructed, the format
+ * the decks must be legal in. It is the same choice as in Game settings.
+ */
+@Composable
+fun DeckFormatBar(
+    format: io.github.nmanuelides.mtgreforged.engine.Engine.Format,
+    legality: io.github.nmanuelides.mtgreforged.engine.Engine.Legality,
+    onFormat: (io.github.nmanuelides.mtgreforged.engine.Engine.Format) -> Unit,
+    onLegality: (io.github.nmanuelides.mtgreforged.engine.Engine.Legality) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            io.github.nmanuelides.mtgreforged.engine.Engine.Format.entries.forEach { f ->
+                OrnateButton(
+                    f.label, { onFormat(f) }, Modifier.weight(1f),
+                    style = if (f == format) OrnateStyle.Primary else OrnateStyle.Secondary, height = 46.dp,
+                )
+            }
+        }
+        if (format == io.github.nmanuelides.mtgreforged.engine.Engine.Format.Constructed) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                io.github.nmanuelides.mtgreforged.engine.Engine.Legality.entries.forEach { l ->
+                    OrnateButton(
+                        l.label, { onLegality(l) }, Modifier.width(96.dp),
+                        style = if (l == legality) OrnateStyle.Primary else OrnateStyle.Secondary, height = 38.dp,
+                        textStyle = MaterialTheme.typography.labelMedium,
+                    )
                 }
             }
         }
