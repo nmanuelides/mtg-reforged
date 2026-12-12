@@ -779,6 +779,12 @@
       "title": "v1.84 · More cards the AI can play",
       "body": "The AI can now play Greenseeker, Evolution Charm, Ophidian, Debt of Loyalty and Vodalian Illusionist, so decks with them no longer show \"AI can't play these cards well\". Greenseeker discards a spell it can't cast soon to find a land when it's short; Vodalian Illusionist phases out your best attacker, a creature you're about to destroy, or your best blocker at the end of your turn.",
       "link": null
+    },
+    {
+      "id": "v1.85.0",
+      "title": "v1.85 · More cards the AI can play",
+      "body": "The AI can now play Aven Windreader, Worldgorger Dragon, Flash of Insight and Hapless Researcher, so decks with them no longer show \"AI can't play these cards well\". Worldgorger Dragon is only cast when the AI has at most one other nonland permanent to lose; Aven Windreader no longer wastes mana on its reveal ability.",
+      "link": null
     }
   ]
 }

@@ -24,6 +24,9 @@ public class PeekAndRevealAi extends SpellAbilityAi {
     @Override
     protected AiAbilityDecision checkApiLogic(Player aiPlayer, SpellAbility sa) {
         String logic = sa.getParamOrDefault("AILogic", "");
+        if ("Never".equals(logic)) {
+            return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+        }
         if ("Main2".equals(logic)) {
             if (aiPlayer.getGame().getPhaseHandler().getPhase().isBefore(PhaseType.MAIN2)) {
                 return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
