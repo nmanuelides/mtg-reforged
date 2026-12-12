@@ -773,6 +773,12 @@
       "title": "v1.83 · Playing with friends fixed",
       "body": "Games with friends on the same Wi-Fi no longer freeze after the coin toss with everyone stuck on \"Waiting for…\": a late waiting notice was covering the real question. Guests now only stop at the same steps as in a normal game instead of every step, can pick a player with buttons (who starts, targets), and the host always keeps a free seat so a second or third friend can join without pressing Add seat. Hosting no longer asks about UPnP.",
       "link": null
+    },
+    {
+      "id": "v1.84.0",
+      "title": "v1.84 · More cards the AI can play",
+      "body": "The AI can now play Greenseeker, Evolution Charm, Ophidian, Debt of Loyalty and Vodalian Illusionist, so decks with them no longer show \"AI can't play these cards well\". Greenseeker discards a spell it can't cast soon to find a land when it's short; Vodalian Illusionist phases out your best attacker, a creature you're about to destroy, or your best blocker at the end of your turn.",
+      "link": null
     }
   ]
 }

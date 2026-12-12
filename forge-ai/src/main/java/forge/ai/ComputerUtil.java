@@ -507,6 +507,22 @@ public class ComputerUtil {
                 }
             }
 
+            // a land fetcher that costs a discard (Greenseeker): when short on lands, pitch the worst spell that
+            // can't be cast soon (or the worst spell of a full hand)
+            if (activate != null && activate.hasSVar("AIDiscardForLand") && landsInHand.isEmpty()) {
+                final int lands = CardLists.count(ai.getCardsIn(ZoneType.Battlefield), CardPredicates.LANDS_PRODUCING_MANA);
+                final CardCollection spells = CardLists.filter(typeList, c -> !c.isLand() && !c.equals(activate));
+                if (lands < 6 && !spells.isEmpty()) {
+                    CardCollection pitch = CardLists.filter(spells, c -> c.getCMC() > lands + 1);
+                    if (pitch.isEmpty() && spells.size() >= 3) {
+                        pitch = spells;
+                    }
+                    if (!pitch.isEmpty()) {
+                        return ComputerUtilCard.getWorstAI(pitch);
+                    }
+                }
+            }
+
             CardCollection replayKW = typeList.filter(c -> c.hasKeyword(Keyword.DISTURB) || c.hasKeyword(Keyword.ESCAPE) || c.hasKeyword(Keyword.DISTURB)
                     || c.hasKeyword(Keyword.FLASHBACK));
             if (!replayKW.isEmpty()) {

@@ -3,9 +3,14 @@ package forge.ai.ability;
 import forge.ai.*;
 import forge.game.Game;
 import forge.game.GameEntity;
+import forge.game.GameObject;
 import forge.game.ability.AbilityUtils;
 import forge.game.card.Card;
+import forge.game.card.CardCollection;
 import forge.game.card.CardCollectionView;
+import forge.game.combat.Combat;
+import forge.game.phase.PhaseHandler;
+import forge.game.phase.PhaseType;
 import forge.game.card.CardLists;
 import forge.game.card.CardPredicates;
 import forge.game.player.Player;
@@ -94,24 +99,48 @@ public class PhasesAi extends SpellAbilityAi {
 
     private boolean phasesPrefTargeting(final TargetRestrictions tgt, final SpellAbility sa,
             final boolean mandatory) {
-        // Card source = sa.getHostCard();
+        final Player ai = sa.getActivatingPlayer();
+        final Game game = ai.getGame();
+        final CardCollectionView list = CardLists.getTargetableCards(game.getCardsIn(ZoneType.Battlefield), sa);
+        if (list.isEmpty()) {
+            return false;
+        }
+        final Predicate<Card> mine = CardPredicates.isController(ai);
 
-        // List<Card> phaseList =
-        // AllZoneUtil.getCardsIn(Zone.Battlefield).getTargetableCards(source)
-        // .getValidCards(tgt.getValidTgts(), source.getController(), source);
+        // save an own creature from removal on the stack
+        final List<GameObject> threatened = ComputerUtil.predictThreatenedObjects(ai, sa, true);
+        final CardCollection saveable = CardLists.filter(list, c -> mine.test(c) && threatened.contains(c));
+        if (!saveable.isEmpty()) {
+            return addTarget(sa, ComputerUtilCard.getBestAI(saveable));
+        }
 
-        // List<Card> aiPhaseList =
-        // phaseList.getController(AllZone.getComputerPlayer());
-
-        // If Something in the Phase List might die from a bad combat, or a
-        // spell on the stack save it
-
-        // List<Card> humanPhaseList =
-        // phaseList.getController(AllZone.getHumanPlayer());
-
-        // If something in the Human List is causing issues, phase it out
-
+        final PhaseHandler ph = game.getPhaseHandler();
+        if (ph.isPlayerTurn(ai)) {
+            return false;
+        }
+        final CardCollection opp = CardLists.filter(list, mine.negate().and(CardPredicates.CREATURES));
+        // take the opponent's best attacker out of combat
+        final Combat combat = game.getCombat();
+        if (ph.is(PhaseType.COMBAT_DECLARE_ATTACKERS) && combat != null) {
+            final CardCollection attackers = CardLists.filter(opp, c -> combat.isAttacking(c) && c.getNetCombatDamage() > 0);
+            if (!attackers.isEmpty()) {
+                return addTarget(sa, ComputerUtilCard.getBestCreatureAI(attackers));
+            }
+        }
+        // at the opponent's end step: their best creature stays away through our whole turn
+        if (ph.is(PhaseType.END_OF_TURN) && !opp.isEmpty()) {
+            return addTarget(sa, ComputerUtilCard.getBestCreatureAI(opp));
+        }
         return false;
+    }
+
+    private static boolean addTarget(final SpellAbility sa, final Card c) {
+        if (c == null) {
+            return false;
+        }
+        sa.resetTargets();
+        sa.getTargets().add(c);
+        return true;
     }
 
     private boolean phasesUnpreferredTargeting(final Game game, final SpellAbility sa, final boolean mandatory) {
