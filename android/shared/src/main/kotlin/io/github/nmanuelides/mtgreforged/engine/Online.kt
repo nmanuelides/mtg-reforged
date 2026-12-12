@@ -91,6 +91,9 @@ object Online {
         leave()
         rename(playerName)
         _lobby.value = Lobby(Role.Host, format)
+        // Same Wi-Fi needs no router port mapping (and the room code goes through the relay):
+        // don't ask about UPnP every time a game is hosted.
+        FModel.getNetPreferences().setPref(ForgeNetPreferences.FNetPref.UPnP, "NEVER")
         NetConnectUtil.host(onlineLobby, chat)
         gameLobby?.let { lobby ->
             if (format == Engine.Format.Commander) lobby.applyVariant(GameType.Commander)
@@ -205,6 +208,15 @@ object Online {
 
     private fun publish() {
         val lobby = gameLobby ?: return
+        // Host: always keep a free seat (up to 4) so the next friend can join without anyone
+        // pressing "Add seat" first; Forge turns a guest away when every seat is taken.
+        if (_lobby.value?.role == Role.Host && lobby.numberOfSlots < 4 &&
+            (0 until lobby.numberOfSlots).none { lobby.getSlot(it).type == LobbySlotType.OPEN }
+        ) {
+            val before = lobby.numberOfSlots
+            lobby.addSlot()
+            if (lobby.numberOfSlots > before) return // the lobby update publishes again
+        }
         val me = mySeat()
         val seats = (0 until lobby.numberOfSlots).map { i ->
             val slot = lobby.getSlot(i)

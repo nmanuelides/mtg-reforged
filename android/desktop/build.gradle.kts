@@ -208,3 +208,12 @@ val distExe by tasks.registering(Copy::class) {
     rename { "mtg-reforged-v$appVersion-windows.exe" }
 }
 tasks.matching { it.name == "packageReleaseExe" }.configureEach { finalizedBy(distExe) }
+
+// Headless LAN check (see NetTest.kt): prints the run classpath so two processes can be started by hand.
+val printRunClasspath by tasks.registering {
+    dependsOn(stageEngineData, tasks.named("jar"))
+    doLast {
+        val cp = configurations.getByName("runtimeClasspath").files + tasks.named<Jar>("jar").get().archiveFile.get().asFile
+        file(layout.buildDirectory.file("run-classpath.txt")).writeText(cp.joinToString(File.pathSeparator))
+    }
+}

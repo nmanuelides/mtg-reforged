@@ -60,6 +60,7 @@ fun main(args: Array<String>) {
     Thread.setDefaultUncaughtExceptionHandler { thread, e -> Log.e("Crash", "Uncaught in ${thread.name}", e) }
     val context = DesktopContext.default()
     if ("--smoke-test" in args) smokeTest(context)
+    args.indexOf("--net-test").takeIf { it >= 0 }?.let { netTest(context, args.drop(it + 1)) }
     PaperTexture.load(context)
     Connectivity.watch(context)
     Profiles.init(context)

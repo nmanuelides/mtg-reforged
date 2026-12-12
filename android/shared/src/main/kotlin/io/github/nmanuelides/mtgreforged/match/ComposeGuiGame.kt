@@ -205,7 +205,9 @@ class ComposeGuiGame : NetworkGuiGame() {
 
         cardsById = cards
         playersById = players
-        val choosable = runCatching { choosablePlayerIds(view) }.getOrDefault(emptySet())
+        // The prompt's own list of accepted players works on a network guest too (it has no live game to inspect).
+        val offered = selection.targets().filterIsInstance<PlayerView>().mapTo(HashSet()) { it.id }
+        val choosable = offered + runCatching { choosablePlayerIds(view) }.getOrDefault(emptySet())
         // While declaring attackers, which player new attackers go after.
         val attackTarget = (currentInput() as? InputAttack)
             ?.let { runCatching { fieldValue(it, "currentDefender") as? GameEntity }.getOrNull() }?.id
@@ -762,11 +764,25 @@ class ComposeGuiGame : NetworkGuiGame() {
         gameOver = null
         // Local matches are already on screen; network ones appear here.
         MainThread.post { io.github.nmanuelides.mtgreforged.engine.Engine.showMatch(this) }
+        // Network guest: tell the host where this player wants to stop; otherwise the host gives
+        // the guest priority at every single step of every turn.
+        if (gameController is forge.gamemodes.net.client.NetGameController) {
+            runCatching { seedYieldStateOnHost() }.onFailure { Log.w("Online", "couldn't send phase stops", it) }
+        }
         requestRefresh()
     }
 
     override fun showPromptMessage(playerView: PlayerView?, message: String?, card: CardView?) {
+        // A new question replaces "Waiting for…": without this, the network's delayed waiting
+        // notice landed on top of the guest's real prompt and both devices waited forever.
+        cancelAwaitNextInput()
         prompt = prompt.copy(message = message.orEmpty(), card = card?.let { CardUi.from(it, mayView(it)) })
+        requestRefresh()
+    }
+
+    // "Waiting for X (12s)" ticks, without cancelling the wait.
+    override fun showPromptMessageNoCancel(playerView: PlayerView?, message: String?) {
+        prompt = prompt.copy(message = message.orEmpty(), card = null)
         requestRefresh()
     }
 
