@@ -102,6 +102,12 @@ object Online {
             .filter { '.' in it && !it.startsWith("127.") }
             .map { "$it:$port" }
         _lobby.value = _lobby.value?.copy(addresses = addresses)
+        // Friends on the same Wi-Fi see this game listed on their join screen.
+        LanDiscovery.announce({
+            val lobby = gameLobby?.takeIf { _lobby.value?.role == Role.Host } ?: return@announce null
+            val open = (0 until lobby.numberOfSlots).count { lobby.getSlot(it).type == LobbySlotType.OPEN }
+            Triple(playerName.ifBlank { "Player" }, format.label, open)
+        }, port)
         if (Relay.configured && Relay.activated.value) {
             runCatching { Relay.openRoom(port) { lost -> _lobby.value = _lobby.value?.copy(room = null, error = lost) } }
                 .onSuccess { room -> _lobby.value = _lobby.value?.copy(room = room) }
@@ -191,12 +197,13 @@ object Online {
     fun start() {
         val lobby = gameLobby ?: return
         Thread {
-            val run = runCatching { lobby.startGame() }.onFailure { Log.w(TAG, "start failed", it) }.getOrNull()
+            val run = runCatching { lobby.startGame() }.onSuccess { if (it != null) LanDiscovery.stopAnnouncing() }.onFailure { Log.w(TAG, "start failed", it) }.getOrNull()
             if (run != null) MainThread.post(run)
         }.start()
     }
 
     fun leave() {
+        LanDiscovery.stopAnnouncing()
         runCatching { client?.close() }
         Relay.stop()
         if (_lobby.value?.role == Role.Host) runCatching { FServerManager.getInstance().stopServer() }

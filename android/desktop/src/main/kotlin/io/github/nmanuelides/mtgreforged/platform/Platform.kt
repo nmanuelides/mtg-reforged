@@ -242,3 +242,7 @@ fun artSwatches(image: ImageBitmap, maxColors: Int): List<Swatch> = ColorQuantiz
 
 /** Forge's own desktop sound player (software mixer, MP3 decoding), compiled in from forge-gui-desktop. */
 fun createAudioClip(file: File): IAudioClip? = if (file.isFile) AudioClip(file.name) else null
+
+/** Android needs a Wi-Fi lock to hear broadcasts; Windows doesn't. */
+@Suppress("UnusedReceiverParameter")
+fun AppContext.lanListenLock(): AutoCloseable = AutoCloseable { }

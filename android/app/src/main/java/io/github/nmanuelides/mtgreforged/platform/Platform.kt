@@ -175,3 +175,13 @@ fun artSwatches(image: ImageBitmap, maxColors: Int): List<Swatch> =
         .map { Swatch(it.rgb, it.population, it.hsl) }
 
 fun createAudioClip(file: File): IAudioClip? = AndroidAudioClip.load(file)
+
+/**
+ * Lets this device hear Wi-Fi broadcasts while looking for games on the network (many phones
+ * drop them to save battery otherwise). Close it when done.
+ */
+fun AppContext.lanListenLock(): AutoCloseable {
+    val wifi = applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
+    val lock = runCatching { wifi?.createMulticastLock("mtgr-lan")?.apply { setReferenceCounted(false); acquire() } }.getOrNull()
+    return AutoCloseable { runCatching { lock?.release() } }
+}

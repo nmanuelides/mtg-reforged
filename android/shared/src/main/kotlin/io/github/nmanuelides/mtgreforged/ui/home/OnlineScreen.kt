@@ -57,7 +57,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import forge.gamemodes.match.LobbySlotType
 import io.github.nmanuelides.mtgreforged.engine.Engine
+import io.github.nmanuelides.mtgreforged.engine.LanDiscovery
 import io.github.nmanuelides.mtgreforged.engine.Online
+import io.github.nmanuelides.mtgreforged.platform.lanListenLock
+import androidx.compose.runtime.DisposableEffect
 import io.github.nmanuelides.mtgreforged.engine.Relay
 import io.github.nmanuelides.mtgreforged.platform.LocalAppContext
 import io.github.nmanuelides.mtgreforged.ui.components.OrnateButton
@@ -107,7 +110,7 @@ fun OnlineScreen(format: Engine.Format, decks: List<Engine.DeckEntry>, onBack: (
                 Text(
                     if (Relay.configured) {
                         "One player hosts and gets a room code; friends anywhere join by typing it. On the same Wi-Fi, the host's address works too."
-                    } else "Everyone must be on the same Wi-Fi. One player hosts; the others join by typing the host's address.",
+                    } else "Everyone must be on the same Wi-Fi. One player hosts; the others see the game listed below and tap it.",
                     style = MaterialTheme.typography.bodyMedium, color = Palette.InkSoft,
                 )
                 OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Your name") }, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
@@ -131,6 +134,28 @@ fun OnlineScreen(format: Engine.Format, decks: List<Engine.DeckEntry>, onBack: (
                             scope.launch { withContext(Dispatchers.IO) { runCatching { Online.join(address, format, name) } }; busy = false }
                         },
                         enabled = !busy && address.isNotBlank(), accent = Palette.Slate, height = 56.dp,
+                    )
+                }
+                // Games hosted on the same Wi-Fi, found without typing anything.
+                val lanGames by LanDiscovery.games.collectAsState()
+                DisposableEffect(Unit) {
+                    val lock = runCatching { context.lanListenLock() }.getOrNull()
+                    LanDiscovery.listen()
+                    onDispose { LanDiscovery.stopListening(); runCatching { lock?.close() } }
+                }
+                Text(
+                    if (lanGames.isEmpty()) "Looking for games on this Wi-Fi…" else "Games on this Wi-Fi",
+                    style = MaterialTheme.typography.labelSmall, color = Palette.InkSoft,
+                )
+                lanGames.forEach { game ->
+                    OrnateButton(
+                        "Join ${game.host} · ${game.format}" + if (game.openSeats > 0) " · ${game.openSeats} free" else " · full", {
+                            busy = true
+                            val f = Engine.Format.entries.firstOrNull { it.label == game.format } ?: format
+                            scope.launch { withContext(Dispatchers.IO) { runCatching { Online.join(game.address, f, name) } }; busy = false }
+                        },
+                        Modifier.fillMaxWidth(), icon = Icons.Default.Wifi, accent = Palette.Sage, frameColor = Palette.Sage,
+                        enabled = !busy && game.openSeats > 0,
                     )
                 }
                 current?.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Palette.Terracotta) }

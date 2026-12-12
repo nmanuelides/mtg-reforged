@@ -785,6 +785,12 @@
       "title": "v1.85 · More cards the AI can play",
       "body": "The AI can now play Aven Windreader, Worldgorger Dragon, Flash of Insight and Hapless Researcher, so decks with them no longer show \"AI can't play these cards well\". Worldgorger Dragon is only cast when the AI has at most one other nonland permanent to lose; Aven Windreader no longer wastes mana on its reveal ability.",
       "link": null
+    },
+    {
+      "id": "v1.86.0",
+      "title": "v1.86 · Find Wi-Fi games automatically",
+      "body": "No more typing addresses to play on the same Wi-Fi: when a friend hosts, the game shows up on your Play with friends screen. Just tap it to join.",
+      "link": null
     }
   ]
 }
