@@ -157,9 +157,14 @@ object Online {
         return (0 until lobby.numberOfSlots).firstOrNull { lobby.mayEdit(it) && lobby.getSlot(it).type != LobbySlotType.AI } ?: -1
     }
 
+    /** The deck I picked, shown on my seat right away (a guest's lobby only learns it from the host). */
+    @Volatile private var myDeck: String? = null
+
     fun chooseDeck(deck: Deck) {
         val seat = mySeat().takeIf { it >= 0 } ?: return
+        myDeck = deck.name
         changes?.update(seat, UpdateLobbyPlayerEvent.deckUpdate(deck))
+        publish()
     }
 
     fun setReady(ready: Boolean) {
@@ -210,6 +215,7 @@ object Online {
         client = null
         gameLobby = null
         changes = null
+        myDeck = null
         _lobby.value = null
     }
 
@@ -232,7 +238,7 @@ object Online {
                 name = slot.name?.takeIf { it.isNotBlank() } ?: if (slot.type == LobbySlotType.OPEN) "Open seat" else "Player ${i + 1}",
                 kind = slot.type,
                 ready = slot.isReady,
-                deck = slot.deck?.name,
+                deck = slot.deck?.name ?: myDeck?.takeIf { i == me },
                 mine = i == me,
             )
         }

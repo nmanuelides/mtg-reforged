@@ -791,6 +791,18 @@
       "title": "v1.86 · Find Wi-Fi games automatically",
       "body": "No more typing addresses to play on the same Wi-Fi: when a friend hosts, the game shows up on your Play with friends screen. Just tap it to join.",
       "link": null
+    },
+    {
+      "id": "v1.87.0",
+      "title": "v1.87 · Ready works with friends",
+      "body": "Friends who joined your game can now press Ready after choosing a deck: the decks everyone picks, AI opponents included, now show up for every player in the lobby.",
+      "link": null
+    },
+    {
+      "id": "v1.86.0",
+      "title": "v1.86 · More cards the AI can play",
+      "body": "The AI can now play Diabolic Intent, Wall of Limbs and Slaughter the Strong, so decks with them no longer show \"AI can't play these cards well\". Slaughter the Strong is only cast when the opponents lose clearly more creatures than the AI.",
+      "link": null
     }
   ]
 }
