@@ -799,8 +799,8 @@
       "link": null
     },
     {
-      "id": "v1.86.0",
-      "title": "v1.86 · More cards the AI can play",
+      "id": "v1.88.0",
+      "title": "v1.88 · More cards the AI can play",
       "body": "The AI can now play Diabolic Intent, Wall of Limbs and Slaughter the Strong, so decks with them no longer show \"AI can't play these cards well\". Slaughter the Strong is only cast when the opponents lose clearly more creatures than the AI.",
       "link": null
     }
