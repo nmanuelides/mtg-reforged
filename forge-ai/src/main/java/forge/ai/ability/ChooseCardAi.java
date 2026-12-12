@@ -131,6 +131,15 @@ public class ChooseCardAi extends SpellAbilityAi {
 
             return (ComputerUtilCard.evaluateCreatureList(aiCreatures) + minGain) < ComputerUtilCard
                     .evaluateCreatureList(oppCreatures);
+        } else if (aiLogic.equals("NegativePowerFirst") && sa.hasParam("WithTotalPower")) {
+            // Slaughter the Strong: everyone keeps creatures with total power N or less; cast it only when the
+            // opponents lose clearly more than we do
+            final int maxPower = Integer.parseInt(sa.getParam("WithTotalPower"));
+            int oppLoss = 0;
+            for (Player opp : ai.getOpponents()) {
+                oppLoss += lostToTotalPower(opp.getCreaturesInPlay(), maxPower);
+            }
+            return oppLoss >= lostToTotalPower(ai.getCreaturesInPlay(), maxPower) + 200;
         } else if (aiLogic.equals("OwnCard")) {
             CardCollectionView ownChoices = CardLists.filter(choices, CardPredicates.isController(ai));
             if (ownChoices.isEmpty()) {
@@ -146,6 +155,23 @@ public class ChooseCardAi extends SpellAbilityAi {
             return false;
         }
         return true;
+    }
+
+    /** Value of the creatures sacrificed when keeping the best ones that fit in a total power of maxPower. */
+    private static int lostToTotalPower(final CardCollectionView creatures, final int maxPower) {
+        final CardCollection list = new CardCollection(creatures);
+        ComputerUtilCard.sortByEvaluateCreature(list);
+        int power = 0;
+        int lost = 0;
+        for (Card c : list) {
+            final int p = Math.max(0, c.getNetPower());
+            if (power + p <= maxPower) {
+                power += p;
+            } else {
+                lost += ComputerUtilCard.evaluateCreature(c);
+            }
+        }
+        return lost;
     }
 
     @Override
