@@ -174,7 +174,7 @@ class ComposeGuiGame : NetworkGuiGame() {
         val combat = view.combat?.let { c ->
             CombatUi(
                 attackers = c.attackers.associate { a -> a.id to c.getDefender(a)?.id },
-                blockers = c.attackers.associate { a -> a.id to c.getBlockers(a).orEmpty().map { it.id } },
+                blockers = c.attackers.associate { a -> a.id to (c.getBlockers(a)?.takeIf { it.isNotEmpty() } ?: c.getPlannedBlockers(a)).orEmpty().map { it.id } },
                 // Player and card ids can share numbers: keep the kind with the id.
                 defenderKeys = c.attackers.mapNotNull { a ->
                     when (val d = c.getDefender(a)) {
@@ -220,6 +220,11 @@ class ComposeGuiGame : NetworkGuiGame() {
             combat = combat,
             prompt = targetPrompt(blockPrompt(prompt)).copy(passesPriority = currentInput() is InputPassPriority),
             blockFocusId = blockFocus.takeIf { currentInput() is InputBlock },
+            declaringBlocks = currentInput() is InputBlock || (
+                isGuest && view.phase == PhaseType.COMBAT_DECLARE_BLOCKERS && prompt.okEnabled &&
+                    currentInput() !is InputPassPriority && prompt.message.contains("block", ignoreCase = true) &&
+                    !prompt.message.startsWith("Priority")
+                ),
             canUndo = canUndo(),
             undoError = (if (isGuest) "only the host can undo when playing with friends." else null) ?: undoError ?: OLD_SAVE_NOTE.takeIf { resumedWithoutHistory && history.size <= 1 },
             boardChoice = boardChoice,
@@ -352,6 +357,9 @@ class ComposeGuiGame : NetworkGuiGame() {
                 }
             }
         }
+        // The combat view only changes when Forge's desktop handler asks for it: refresh it so
+        // each block shows up (arrows in the blockers dialog) as it's made.
+        runCatching { controller.game.updateCombatForView() }
         requestRefresh()
     }
 
@@ -1247,6 +1255,15 @@ class ComposeGuiGame : NetworkGuiGame() {
         sideboardingMode: Boolean, showRememberCheckbox: Boolean,
     ): forge.gui.interfaces.IGuiGame.OrderResult<T> {
         val all = sourceChoices + destChoices.orEmpty()
+        // A "pick some" sent as an order: Forge's default many() does that, and so does every
+        // many() over the network (discarding down to hand size on a guest). How many stay
+        // behind says how many to pick; ordering them all used to pick (discard) every card.
+        if (!sideboardingMode && (remainingObjectsMin > 0 || remainingObjectsMax > 0)) {
+            val minPick = if (remainingObjectsMax >= 0) (all.size - remainingObjectsMax).coerceAtLeast(0) else 0
+            val maxPick = if (remainingObjectsMin >= 0) (all.size - remainingObjectsMin).coerceAtLeast(minPick) else all.size
+            val picked = choose(title.orEmpty().ifBlank { top.orEmpty() }, minPick, maxPick, all, destChoices, null) ?: destChoices.orEmpty()
+            return forge.gui.interfaces.IGuiGame.OrderResult(picked, false)
+        }
         val order = PromptHost.ask<List<Int>?>(Prompt.Order(title.orEmpty(), all.map { describe(it, null) }), null)
             ?: all.indices.toList()
         return forge.gui.interfaces.IGuiGame.OrderResult(order.map { all[it] }, false)

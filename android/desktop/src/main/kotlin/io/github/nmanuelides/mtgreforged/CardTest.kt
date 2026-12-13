@@ -130,6 +130,28 @@ fun combatTest(context: DesktopContext, args: List<String>): Nothing {
                 if (++after > 12) { log("END"); exitProcess(0) }
                 return@run
             }
+            if (mode == "order" && !undone) {
+                undone = true
+                Thread {
+                    val picked = game.order("Discard 3", "", 7, 7, (1..10).toList(), null, null, false, false).ordered()
+                    log("ORDER-AS-PICK returned ${picked.size}: $picked")
+                }.start()
+                return@run
+            }
+            if (s.declaringBlocks) {
+                val combat = s.combat
+                val real = game.gameView?.game?.combat?.let { c -> c.attackers.map { a -> c.getBlockers(a).size } }
+                val viewB = game.gameView?.combat?.let { c -> c.attackers.map { a -> "${c.getBlockers(a)?.size}/${c.getPlannedBlockers(a)?.size}" } }
+                log("BLOCKERS DIALOG attackers=${combat?.attackers?.keys} blockers=${combat?.blockers} real=$real view=$viewB")
+                if (quiet == 2 && combat != null && combat.blockers.values.all { it.isEmpty() }) {
+                    val attacker = combat.attackers.keys.first()
+                    val mineCreature = me.battlefield.first { it.isCreature && !it.tapped }
+                    log("block ${mineCreature.name} -> $attacker")
+                    game.tapCard(attacker); Thread.sleep(400); game.tapCard(mineCreature.id)
+                } else if (quiet == 6) game.pressOk()
+                return@run
+            }
+            if (mode == "block" && s.turn >= 5 && s.phase == forge.game.phase.PhaseType.MAIN2) { log("END myLife=${me.life}"); exitProcess(0) }
             if (quiet < 2) return@run
             when {
                 s.phase == forge.game.phase.PhaseType.COMBAT_DECLARE_ATTACKERS && !s.prompt.passesPriority && !attacked -> {

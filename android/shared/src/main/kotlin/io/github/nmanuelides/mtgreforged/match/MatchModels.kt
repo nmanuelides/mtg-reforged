@@ -147,6 +147,8 @@ data class MatchUiState(
     val boardChoice: BoardChoiceUi? = null,
     /** While declaring blockers: the creature or attacker picked first (highlighted). */
     val blockFocusId: Int? = null,
+    /** This player is declaring blockers now (the blockers dialog is up). */
+    val declaringBlocks: Boolean = false,
     /** Each player's latest play from the log (by player name), phase / turn lines left out. */
     val lastActions: Map<String, String> = emptyMap(),
     /** The latest play of the whole game, whoever made it (phase / turn / mana lines left out). */

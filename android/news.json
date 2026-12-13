@@ -827,6 +827,12 @@
       "title": "v1.92 · Better undo in combat, clearer targets",
       "body": "Undo during your combat now takes you back to the beginning of combat, ready to choose attackers again. Undo after tapping lands for mana now only untaps them, instead of going back to before combat damage. When an ability asks for targets, the game now says to tap them on the board, and OK reads \"No targets\" until you pick one.",
       "link": null
+    },
+    {
+      "id": "v1.93.0",
+      "title": "v1.93 · Blockers dialog, discard fix",
+      "body": "Declaring blockers now opens a big dialog: attackers on the left, your creatures on the right. Tap an attacker, then the creatures that block it, and arrows show each block; press Block to go on, or See the board to look around first. Discarding down to hand size when playing with friends now lets you pick the cards instead of discarding your whole hand. The red glow at the screen edges no longer gets stuck after your turn ends.",
+      "link": null
     }
   ]
 }

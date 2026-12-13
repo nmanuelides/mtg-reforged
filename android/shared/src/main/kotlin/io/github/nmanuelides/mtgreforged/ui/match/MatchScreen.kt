@@ -200,6 +200,7 @@ fun MatchScreen(game: ComposeGuiGame, onLeave: () -> Unit) {
         TurnBanner(state, small = phone)
         ImpactAnimations(state)
         state.boardChoice?.let { BoardChoiceDialog(state, it, game) }
+        if (state.declaringBlocks) BlockersDialog(state, game)
         state.zoneChoice?.let { ZoneChoiceDialog(state, it, game) }
         CastSpotlight(state)
 
@@ -1102,6 +1103,10 @@ private fun YourTurnGlow(state: MatchUiState) {
         if (mine && state.turn > 0) {
             flash.snapTo(1f)
             flash.animateTo(0f, tween(1800, easing = FastOutSlowInEasing))
+        } else {
+            // A turn that ended mid-flash (the AI's turns go by fast) must not leave the red edge
+            // stuck on screen until this player's next turn.
+            flash.snapTo(0f)
         }
     }
     val breathe by rememberInfiniteTransition(label = "turn").animateFloat(
