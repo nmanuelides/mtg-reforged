@@ -207,6 +207,29 @@ object Online {
         }.start()
     }
 
+    /**
+     * Host: asks every friend in the game whether [asker] may undo; true only if they all allow
+     * it. Blocks until each one answers (one after another). Call from the game thread.
+     */
+    fun voteUndo(asker: String): Boolean {
+        val lobby = gameLobby ?: return false
+        val server = FServerManager.getInstance()
+        return (0 until lobby.numberOfSlots).filter { lobby.getSlot(it).type == LobbySlotType.REMOTE }.all { i ->
+            runCatching {
+                server.getGui(i)?.confirm(null, "$asker wants to undo their last play. Allow it?", true, listOf("Allow", "Don't allow")) == true
+            }.onFailure { Log.w(TAG, "undo vote failed for seat $i", it) }.getOrDefault(false)
+        }
+    }
+
+    /** Host: sends the board as it is now to every friend (after an undo). Call from the game thread. */
+    fun refreshGuests() {
+        val lobby = gameLobby ?: return
+        val server = FServerManager.getInstance()
+        (0 until lobby.numberOfSlots).filter { lobby.getSlot(it).type == LobbySlotType.REMOTE }.forEach { i ->
+            runCatching { (server.getGui(i) as? forge.gamemodes.net.ProtocolGuiGame)?.updateGameView() }
+        }
+    }
+
     fun leave() {
         LanDiscovery.stopAnnouncing()
         runCatching { client?.close() }

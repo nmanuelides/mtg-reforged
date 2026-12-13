@@ -815,6 +815,12 @@
       "title": "v1.90 · Library searches and undo with friends",
       "body": "Searching your library (Congregation at Dawn and the like) now shows the cards in a grid you scroll down, with how many there are, instead of a row that hid most of them. Undo is now off when playing with friends: it would rewind the game for everyone and could get stuck.",
       "link": null
+    },
+    {
+      "id": "v1.91.0",
+      "title": "v1.91 · Undo with friends, by vote",
+      "body": "Playing with friends, the host can undo again: every other player is asked to allow it, and the undo happens only if they all say yes. Guests can't undo, since the game runs on the host's device. Also, on your own turn the game now stops after blockers are declared, so you can respond before damage.",
+      "link": null
     }
   ]
 }

@@ -35,7 +35,7 @@ fun netTest(context: DesktopContext, args: List<String>): Nothing {
             pending.answer(
                 when (val p = pending.prompt) {
                     is Prompt.Message -> Unit
-                    is Prompt.Options -> p.defaultOption
+                    is Prompt.Options -> if (System.getenv("NET_DENY") == "1" && p.message.contains("wants to undo")) 1 else p.defaultOption
                     is Prompt.Input -> p.initial
                     is Prompt.Choose -> (0 until p.min.coerceAtLeast(0)).toList()
                     is Prompt.Order -> p.items.indices.toList()
@@ -73,6 +73,7 @@ fun netTest(context: DesktopContext, args: List<String>): Nothing {
         log("joined, ready")
     }
 
+    var undoTried = false
     var lastChange = System.currentTimeMillis()
     var last = ""
     while (true) {
@@ -93,6 +94,12 @@ fun netTest(context: DesktopContext, args: List<String>): Nothing {
             exitProcess(1) }
         when {
             pending != null -> {}
+            role == "host" && System.getenv("NET_UNDO") == "1" && !undoTried && s.canUndo && s.turn >= 2 -> {
+                undoTried = true
+                log("UNDO asked at $sig")
+                game.undo()
+                Thread.sleep(1500)
+            }
             s.choosablePlayerIds.isNotEmpty() -> game.tapPlayer(s.me?.id?.takeIf { it in s.choosablePlayerIds } ?: s.choosablePlayerIds.first())
             s.prompt.okEnabled -> game.pressOk()
             s.prompt.cancelEnabled -> game.pressCancel()

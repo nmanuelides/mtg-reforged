@@ -221,11 +221,11 @@ class ComposeGuiGame : NetworkGuiGame() {
             prompt = blockPrompt(prompt).copy(passesPriority = currentInput() is InputPassPriority),
             blockFocusId = blockFocus.takeIf { currentInput() is InputBlock },
             canUndo = canUndo(),
-            undoError = (if (online) "it's off when playing with friends." else null) ?: undoError ?: OLD_SAVE_NOTE.takeIf { resumedWithoutHistory && history.size <= 1 },
+            undoError = (if (isGuest) "only the host can undo when playing with friends." else null) ?: undoError ?: OLD_SAVE_NOTE.takeIf { resumedWithoutHistory && history.size <= 1 },
             boardChoice = boardChoice,
             lastActions = lastActions,
             lastPlay = lastPlay,
-            undoPending = undoPending,
+            undoPending = undoPending || voting,
             selectableIds = selectable,
             zoneChoice = zoneChoice,
             highlightedIds = highlighted,
@@ -542,14 +542,46 @@ class ComposeGuiGame : NetworkGuiGame() {
     private fun undoReach() = if (atRecordedPrompt()) history.size - 2 else history.size - 1
 
     /**
-     * Playing with friends: undo would rewind the game for everyone (and a guest's device doesn't
-     * hold the game at all), so it's off there.
+     * Playing with friends: a guest's device doesn't hold the game, so only the host can undo, and
+     * only from its own priority prompt (an undo waiting for a later one could wait forever while
+     * the guests play), after every guest allows it ([voteThenUndo]).
      */
     private val online: Boolean
-        get() = gameController is forge.gamemodes.net.client.NetGameController ||
-            io.github.nmanuelides.mtgreforged.engine.Online.lobby.value != null
+        get() = isGuest || io.github.nmanuelides.mtgreforged.engine.Online.lobby.value != null
+    private val isGuest: Boolean get() = gameController is forge.gamemodes.net.client.NetGameController
+    private val hostingFriends: Boolean
+        get() = !isGuest && io.github.nmanuelides.mtgreforged.engine.Online.lobby.value?.role == io.github.nmanuelides.mtgreforged.engine.Online.Role.Host
 
-    private fun canUndo() = !online && undoReach().let { it >= 0 || (it == -1 && resumeHistory.isNotEmpty()) }
+    /** The host is waiting for the guests to allow an undo. */
+    @Volatile private var voting = false
+
+    private fun canUndo(): Boolean {
+        if (isGuest || voting) return false
+        if (hostingFriends) return atRecordedPrompt() && undoReach() >= 0
+        return !online && undoReach().let { it >= 0 || (it == -1 && resumeHistory.isNotEmpty()) }
+    }
+
+    /** Host: asks every guest; restores only if they all allow it and the game still waits in the same prompt. */
+    private fun voteThenUndo() {
+        val input = currentInput()
+        voting = true
+        requestRefresh()
+        val name = runCatching { FModel.getPreferences().getPref(FPref.PLAYER_NAME) }.getOrNull().orEmpty().ifBlank { "The host" }
+        val allowed = runCatching { io.github.nmanuelides.mtgreforged.engine.Online.voteUndo(name) }
+            .onFailure { Log.w("Undo", "vote failed", it) }.getOrDefault(false)
+        voting = false
+        if (allowed && currentInput() === input && atRecordedPrompt()) {
+            requestRestore(undoReach())
+            runCatching { io.github.nmanuelides.mtgreforged.engine.Online.refreshGuests() }
+        } else if (!allowed) {
+            Thread {
+                io.github.nmanuelides.mtgreforged.engine.PromptHost.ask(
+                    io.github.nmanuelides.mtgreforged.engine.Prompt.Message("Undo", "The other players didn't allow the undo."), Unit,
+                )
+            }.apply { isDaemon = true }.start()
+        }
+        requestRefresh()
+    }
 
     /** Called on every redraw: a new priority prompt gets recorded, or runs the pending undo. */
     private fun watchPrompt() {
@@ -619,11 +651,14 @@ class ComposeGuiGame : NetworkGuiGame() {
         game.cardsInGame.none { c -> c.getAllPossibleAbilities(me, true).any { !it.isManaAbility } }
     }.getOrDefault(false)
 
-    fun undo() = onGameThread {
-        // Tapping again while it waits for its moment calls the undo off.
-        if (undoPending) { undoTarget = null; requestRefresh(); return@onGameThread }
-        if (online || !canUndo()) return@onGameThread
-        requestRestore(undoReach())
+    fun undo() {
+        if (voting) return
+        onGameThread {
+            // Tapping again while it waits for its moment calls the undo off.
+            if (undoPending) { undoTarget = null; requestRefresh(); return@onGameThread }
+            if (!canUndo()) return@onGameThread
+            if (hostingFriends) voteThenUndo() else requestRestore(undoReach())
+        }
     }
 
     /** Back to just before log line [logIndex] (counted from the game's first line), if the undo history reaches it. */
@@ -1186,7 +1221,7 @@ class ComposeGuiGame : NetworkGuiGame() {
 
     companion object {
         private const val OLD_SAVE_NOTE = "This game was saved before v0.64, so it has no steps from before the save. Undo works for the plays you make from now on."
-        private val MY_TURN_STOPS = setOf(PhaseType.MAIN1, PhaseType.COMBAT_DECLARE_ATTACKERS, PhaseType.MAIN2)
+        private val MY_TURN_STOPS = setOf(PhaseType.MAIN1, PhaseType.COMBAT_DECLARE_ATTACKERS, PhaseType.COMBAT_DECLARE_BLOCKERS, PhaseType.MAIN2)
         private val OPPONENT_TURN_STOPS = setOf(PhaseType.COMBAT_DECLARE_BLOCKERS, PhaseType.END_OF_TURN)
     }
 }
