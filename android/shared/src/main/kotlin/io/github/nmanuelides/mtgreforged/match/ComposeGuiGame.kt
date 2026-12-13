@@ -221,7 +221,7 @@ class ComposeGuiGame : NetworkGuiGame() {
             prompt = blockPrompt(prompt).copy(passesPriority = currentInput() is InputPassPriority),
             blockFocusId = blockFocus.takeIf { currentInput() is InputBlock },
             canUndo = canUndo(),
-            undoError = undoError ?: OLD_SAVE_NOTE.takeIf { resumedWithoutHistory && history.size <= 1 },
+            undoError = (if (online) "it's off when playing with friends." else null) ?: undoError ?: OLD_SAVE_NOTE.takeIf { resumedWithoutHistory && history.size <= 1 },
             boardChoice = boardChoice,
             lastActions = lastActions,
             lastPlay = lastPlay,
@@ -541,7 +541,15 @@ class ComposeGuiGame : NetworkGuiGame() {
     /** Where an undo asked now goes: the prompt before this one, or the last one once past it. */
     private fun undoReach() = if (atRecordedPrompt()) history.size - 2 else history.size - 1
 
-    private fun canUndo() = undoReach().let { it >= 0 || (it == -1 && resumeHistory.isNotEmpty()) }
+    /**
+     * Playing with friends: undo would rewind the game for everyone (and a guest's device doesn't
+     * hold the game at all), so it's off there.
+     */
+    private val online: Boolean
+        get() = gameController is forge.gamemodes.net.client.NetGameController ||
+            io.github.nmanuelides.mtgreforged.engine.Online.lobby.value != null
+
+    private fun canUndo() = !online && undoReach().let { it >= 0 || (it == -1 && resumeHistory.isNotEmpty()) }
 
     /** Called on every redraw: a new priority prompt gets recorded, or runs the pending undo. */
     private fun watchPrompt() {
@@ -614,13 +622,13 @@ class ComposeGuiGame : NetworkGuiGame() {
     fun undo() = onGameThread {
         // Tapping again while it waits for its moment calls the undo off.
         if (undoPending) { undoTarget = null; requestRefresh(); return@onGameThread }
-        if (!canUndo()) return@onGameThread
+        if (online || !canUndo()) return@onGameThread
         requestRestore(undoReach())
     }
 
     /** Back to just before log line [logIndex] (counted from the game's first line), if the undo history reaches it. */
     fun rewindTo(logIndex: Int) = onGameThread {
-        if (undoPending) return@onGameThread
+        if (undoPending || online) return@onGameThread
         val target = rewindTarget(logIndex) ?: return@onGameThread
         requestRestore(target)
     }
@@ -1002,7 +1010,7 @@ class ComposeGuiGame : NetworkGuiGame() {
                 playerName = who?.second?.name,
                 playerCommander = who?.second?.commanders?.firstOrNull()?.name,
                 cards = cardViews.map { CardUi.from(it, mayView(it)) },
-                canRewind = kind != LogKind.Mana && kind != LogKind.Phase && rewindTarget(index) != null,
+                canRewind = !online && kind != LogKind.Mana && kind != LogKind.Phase && rewindTarget(index) != null,
             )
         }
     }

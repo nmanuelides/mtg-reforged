@@ -2,6 +2,7 @@ package io.github.nmanuelides.mtgreforged.ui.components
 
 import io.github.nmanuelides.mtgreforged.platform.IS_DESKTOP
 import io.github.nmanuelides.mtgreforged.platform.BackHandler
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,6 +47,8 @@ fun OrnateDialog(
             val narrow = this.maxWidth < 480.dp
             Column(
                 Modifier
+                    // Never taller than the screen: content given a weight (long lists) shrinks to fit.
+                    .heightIn(max = this.maxHeight)
                     .padding(if (narrow) 10.dp else 24.dp)
                     .widthIn(max = maxWidth)
                     .fillMaxWidth()

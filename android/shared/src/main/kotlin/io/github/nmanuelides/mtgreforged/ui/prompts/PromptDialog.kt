@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -75,7 +76,7 @@ fun PromptDialog(pending: PendingPrompt) {
 
 /** Engine questions block the game, so they can't be dismissed by tapping outside. */
 @Composable
-private fun PromptFrame(title: String, wide: Boolean = false, content: @Composable () -> Unit) {
+private fun PromptFrame(title: String, wide: Boolean = false, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     OrnateDialog(onDismiss = {}, dismissible = false, maxWidth = if (wide) 860.dp else 560.dp) {
         if (title.isNotBlank()) {
             SectionLabel(title.take(60))
@@ -179,7 +180,27 @@ private fun ChooseDialog(p: Prompt.Choose, onDone: (List<Int>?) -> Unit) {
             )
             Spacer(Modifier.height(10.dp))
         }
-        if (hasCards) {
+        if (hasCards && p.items.count { it.card != null } > 5) {
+            // A whole library (searches like Congregation at Dawn): a grid that scrolls down,
+            // so every card can be reached on a phone too.
+            val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+            Text(
+                "${p.items.count { it.card != null }} cards · scroll down to see them all" + if (!displayOnly && !single) " · ${selected.size} chosen" else "",
+                style = MaterialTheme.typography.labelMedium, color = Palette.InkSoft,
+            )
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                androidx.compose.foundation.lazy.grid.GridCells.Adaptive(118.dp),
+                Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 470.dp),
+                state = grid,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                itemsIndexed(p.items) { i, item ->
+                    if (item.card != null) CardChoice(item, i in selected, 118.dp) { toggle(i) }
+                }
+            }
+        } else if (hasCards) {
             val choices = androidx.compose.foundation.lazy.rememberLazyListState()
             LazyRow(Modifier.mouseDrag(choices), state = choices, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 itemsIndexed(p.items) { i, item ->
@@ -206,9 +227,9 @@ private fun ChooseDialog(p: Prompt.Choose, onDone: (List<Int>?) -> Unit) {
 }
 
 @Composable
-private fun CardChoice(item: PromptItem, selected: Boolean, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(150.dp)) {
-        ZoomableTile(item.card!!, 150.dp, mark = if (selected) CardMark.Highlighted else CardMark.None, onTap = onClick)
+private fun CardChoice(item: PromptItem, selected: Boolean, width: Dp = 150.dp, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(width)) {
+        ZoomableTile(item.card!!, width, mark = if (selected) CardMark.Highlighted else CardMark.None, onTap = onClick)
         Spacer(Modifier.height(4.dp))
         ManaText(item.label, MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.Center)
     }

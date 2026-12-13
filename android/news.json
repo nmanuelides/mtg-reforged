@@ -809,6 +809,12 @@
       "title": "v1.89 · Mana symbols in choices",
       "body": "When the game asks you to choose an ability or an option, costs like {T} and {B} now show as tap and mana symbols instead of plain text.",
       "link": null
+    },
+    {
+      "id": "v1.90.0",
+      "title": "v1.90 · Library searches and undo with friends",
+      "body": "Searching your library (Congregation at Dawn and the like) now shows the cards in a grid you scroll down, with how many there are, instead of a row that hid most of them. Undo is now off when playing with friends: it would rewind the game for everyone and could get stuck.",
+      "link": null
     }
   ]
 }
