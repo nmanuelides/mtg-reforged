@@ -845,6 +845,12 @@
       "title": "v1.95 · See the blocks before damage",
       "body": "On your own turn, the game now always stops after blockers are declared, even when you have nothing to play, so you can see how your attack was blocked before damage is dealt. Press OK to go on.",
       "link": null
+    },
+    {
+      "id": "v1.96.0",
+      "title": "v1.96 · Faster for friends who join",
+      "body": "Playing with friends is much snappier for those who joined: tapping a land or playing a card no longer waits for an extra trip to the host and back, and their screen updates right away. Also, a card zoomed with a long press no longer gets stuck on screen when the phase changes while you hold it.",
+      "link": null
     }
   ]
 }

@@ -74,6 +74,8 @@ fun netTest(context: DesktopContext, args: List<String>): Nothing {
     }
 
     var undoTried = false
+    var latTries = 0
+    var manaTries = 0
     var lastChange = System.currentTimeMillis()
     var last = ""
     while (true) {
@@ -92,8 +94,30 @@ fun netTest(context: DesktopContext, args: List<String>): Nothing {
                     println("THREAD ${t.name} ${t.state}\n" + st.take(28).joinToString("\n") { "    at $it" })
             }
             exitProcess(1) }
+        val myLand = s.me?.hand?.firstOrNull { it.isLand }
+        val boardLand = s.me?.battlefield?.firstOrNull { it.isLand && !it.tapped }
         when {
             pending != null -> {}
+            role == "guest" && System.getenv("NET_LAT") == "1" && manaTries < 2 && boardLand != null && s.prompt.okEnabled &&
+                s.prompt.message.contains("precombat") && s.prompt.message.contains("Guest") -> {
+                manaTries++
+                val t0 = System.currentTimeMillis()
+                game.tapCard(boardLand.id)
+                while (System.currentTimeMillis() - t0 < 8000 &&
+                    game.state.value.me?.battlefield?.firstOrNull { it.id == boardLand.id }?.tapped != true) Thread.sleep(5)
+                log("LATENCY mana ${boardLand.name}: ${System.currentTimeMillis() - t0} ms")
+                lastChange = System.currentTimeMillis()
+            }
+            role == "guest" && System.getenv("NET_LAT") == "1" && latTries < 1 && s.prompt.okEnabled && s.prompt.message.contains("precombat") &&
+                myLand != null && s.prompt.message.contains("Guest") -> {
+                latTries++
+                val t0 = System.currentTimeMillis()
+                game.tapCard(myLand.id)
+                while (System.currentTimeMillis() - t0 < 8000 &&
+                    game.state.value.me?.battlefield?.none { it.id == myLand.id } != false) Thread.sleep(5)
+                log("LATENCY play ${myLand.name}: ${System.currentTimeMillis() - t0} ms")
+                lastChange = System.currentTimeMillis()
+            }
             role == "host" && System.getenv("NET_UNDO") == "1" && !undoTried && s.canUndo && s.turn >= 2 -> {
                 undoTried = true
                 log("UNDO asked at $sig")

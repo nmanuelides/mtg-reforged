@@ -381,6 +381,10 @@ public class ProtocolGuiGame extends NetworkGuiGame implements IHasForgeLog {
 
     @Override
     public SpellAbilityView getAbilityToPlay(final CardView hostCard, final List<SpellAbilityView> abilities, final ITriggerEvent triggerEvent) {
+        // MTG Reforged: with a single ability there is nothing to ask. Asking anyway cost every
+        // tap (a land, a mana ability) a full round trip to the guest and back before it happened.
+        if (abilities == null || abilities.isEmpty()) { return null; }
+        if (abilities.size() == 1) { return abilities.get(0); }
         return syncAndSendAndWait(ProtocolMethod.getAbilityToPlay, hostCard, abilities, null/*triggerEvent*/); //someplatform don't have mousetriggerevent class or it will not allow them to click/tap
     }
 

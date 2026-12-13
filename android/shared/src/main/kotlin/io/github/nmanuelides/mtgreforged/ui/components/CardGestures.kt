@@ -71,15 +71,20 @@ fun Modifier.tapOrHold(
         }
         hold(true, longPress.position)
         var change: PointerInputChange? = longPress
-        while (change != null && change.pressed) {
-            val event = awaitPointerEvent()
-            change = event.changes.firstOrNull { it.id == longPress.id }
-            change?.let {
-                holdMove(it.position)
-                it.consume()
+        // Always let go, even when the card leaves the screen mid-hold (a phase change redraws
+        // the board): otherwise the zoomed card stayed up for good, covering everything.
+        try {
+            while (change != null && change.pressed) {
+                val event = awaitPointerEvent()
+                change = event.changes.firstOrNull { it.id == longPress.id }
+                change?.let {
+                    holdMove(it.position)
+                    it.consume()
+                }
             }
+        } finally {
+            hold(false, change?.position ?: longPress.position)
         }
-        hold(false, change?.position ?: longPress.position)
     }
     }
 }

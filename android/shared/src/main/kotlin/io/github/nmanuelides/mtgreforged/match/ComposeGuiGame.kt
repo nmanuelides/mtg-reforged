@@ -100,7 +100,8 @@ class ComposeGuiGame : NetworkGuiGame() {
         // While others (the AI) are thinking, redraw a few times a second instead of every
         // frame: each redraw walks the whole board on the main thread, and on big late-game
         // boards that CPU is better spent on the AI.
-        val waitingForMe = runCatching { currentInput() != null }.getOrDefault(true)
+        // A network guest runs no AI (and has no inputs of its own): always redraw right away.
+        val waitingForMe = isGuest || runCatching { currentInput() != null }.getOrDefault(true)
         MainThread.postDelayed(if (waitingForMe) 16L else 150L) {
             refreshQueued = false
             rebuild()
