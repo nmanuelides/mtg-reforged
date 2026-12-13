@@ -821,6 +821,12 @@
       "title": "v1.91 · Undo with friends, by vote",
       "body": "Playing with friends, the host can undo again: every other player is asked to allow it, and the undo happens only if they all say yes. Guests can't undo, since the game runs on the host's device. Also, on your own turn the game now stops after blockers are declared, so you can respond before damage.",
       "link": null
+    },
+    {
+      "id": "v1.92.0",
+      "title": "v1.92 · Better undo in combat, clearer targets",
+      "body": "Undo during your combat now takes you back to the beginning of combat, ready to choose attackers again. Undo after tapping lands for mana now only untaps them, instead of going back to before combat damage. When an ability asks for targets, the game now says to tap them on the board, and OK reads \"No targets\" until you pick one.",
+      "link": null
     }
   ]
 }

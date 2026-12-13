@@ -218,7 +218,7 @@ class ComposeGuiGame : NetworkGuiGame() {
             activePlayerId = view.playerTurn?.id,
             stack = stack,
             combat = combat,
-            prompt = blockPrompt(prompt).copy(passesPriority = currentInput() is InputPassPriority),
+            prompt = targetPrompt(blockPrompt(prompt)).copy(passesPriority = currentInput() is InputPassPriority),
             blockFocusId = blockFocus.takeIf { currentInput() is InputBlock },
             canUndo = canUndo(),
             undoError = (if (isGuest) "only the host can undo when playing with friends." else null) ?: undoError ?: OLD_SAVE_NOTE.takeIf { resumedWithoutHistory && history.size <= 1 },
@@ -252,6 +252,16 @@ class ComposeGuiGame : NetworkGuiGame() {
             else -> "Now tap the attacker that ${focused.name} should block."
         }
         return p.copy(message = text)
+    }
+
+    /** Targets are picked on the board: say so, and when none are needed yet, OK reads "No targets". */
+    private fun targetPrompt(p: PromptBarUi): PromptBarUi {
+        if (currentInput() !is InputSelectTargets) return p
+        val none = runCatching { selection.chosen().isEmpty() }.getOrDefault(false)
+        return p.copy(
+            message = "Choose targets: tap them on the board, then press OK.\n" + p.message,
+            okLabel = if (none && p.okEnabled) "No targets" else p.okLabel,
+        )
     }
 
     private fun combatAttacking(id: Int) = gameView?.combat?.attackers?.any { it.id == id } == true
@@ -477,6 +487,9 @@ class ComposeGuiGame : NetworkGuiGame() {
         val memento: GameMemento, val logSize: Int, val position: SavedGame.Position?,
         /** Each player's floating mana at that prompt, laid back exactly so undoing a land tap never leaves its mana behind. */
         val pools: Map<forge.game.player.Player, List<forge.game.mana.Mana>> = emptyMap(),
+        val turn: Int = 0,
+        val phase: PhaseType? = null,
+        val tapped: Int = 0,
     )
 
     /** Newest last; while the player sits in [promptInput], the last entry is that prompt's state. */
@@ -539,7 +552,20 @@ class ComposeGuiGame : NetworkGuiGame() {
     private fun atRecordedPrompt() = currentInput().let { it is InputPassPriority && it === promptInput }
 
     /** Where an undo asked now goes: the prompt before this one, or the last one once past it. */
-    private fun undoReach() = if (atRecordedPrompt()) history.size - 2 else history.size - 1
+    private fun undoReach() = if (atRecordedPrompt() && !changedSinceRecord()) history.size - 2 else history.size - 1
+
+    /**
+     * Something happened at this prompt since it was recorded without a new prompt (lands tapped
+     * for mana, a log line): undo then puts back this prompt's own state, not the one before it
+     * (which could be before combat damage).
+     */
+    private fun changedSinceRecord(): Boolean = runCatching {
+        val game = gameView?.game ?: return false
+        val last = history.lastOrNull() ?: return false
+        game.gameLog.size() > last.logSize ||
+            game.players.any { it.manaPool.toList().size != last.pools[it].orEmpty().size } ||
+            game.cardsInGame.count { it.isTapped } != last.tapped
+    }.getOrDefault(false)
 
     /**
      * Playing with friends: a guest's device doesn't hold the game, so only the host can undo, and
@@ -571,7 +597,7 @@ class ComposeGuiGame : NetworkGuiGame() {
             .onFailure { Log.w("Undo", "vote failed", it) }.getOrDefault(false)
         voting = false
         if (allowed && currentInput() === input && atRecordedPrompt()) {
-            requestRestore(undoReach())
+            requestRestore(combatUndoTarget() ?: undoReach())
             runCatching { io.github.nmanuelides.mtgreforged.engine.Online.refreshGuests() }
         } else if (!allowed) {
             Thread {
@@ -601,6 +627,7 @@ class ComposeGuiGame : NetworkGuiGame() {
             skipNextRecord = false
         }
         startedPlay = false
+        if (stopAtCombatBegin && game.phaseHandler.phase != PhaseType.MAIN1) stopAtCombatBegin = false
         undoTarget?.let { restoreTo(it, input, game); return }
         promptInput = input
         // A resumed game: its log starts with the saved one (the board set-up's own lines go).
@@ -618,6 +645,7 @@ class ComposeGuiGame : NetworkGuiGame() {
             UndoEntry(
                 recorder.capture(game), game.gameLog.size(), runCatching { SavedGames.position(game) }.getOrNull(),
                 game.players.associateWith { it.manaPool.toList() },
+                game.phaseHandler.turn, game.phaseHandler.phase, game.cardsInGame.count { it.isTapped },
             )
         }
             .onSuccess {
@@ -657,8 +685,30 @@ class ComposeGuiGame : NetworkGuiGame() {
             // Tapping again while it waits for its moment calls the undo off.
             if (undoPending) { undoTarget = null; requestRefresh(); return@onGameThread }
             if (!canUndo()) return@onGameThread
-            if (hostingFriends) voteThenUndo() else requestRestore(undoReach())
+            if (hostingFriends) voteThenUndo() else requestRestore(combatUndoTarget() ?: undoReach())
         }
+    }
+
+    /** Set by an undo during my combat: the restored main phase passes on to the beginning of combat and stops there. */
+    @Volatile private var stopAtCombatBegin = false
+    /** The restore about to run came from [combatUndoTarget]. */
+    @Volatile private var combatRedo = false
+
+    /**
+     * Undo during my own combat goes back to the beginning of combat, ready to declare attackers
+     * again: the main phase before it is restored, then passed on (see [stopAtCombatBegin]).
+     */
+    private fun combatUndoTarget(): Int? {
+        combatRedo = false
+        val game = gameView?.game ?: return null
+        val ph = game.phaseHandler
+        val me = (gameController as? PlayerControllerHuman)?.player ?: return null
+        if (ph.playerTurn != me || ph.phase !in COMBAT_STEPS) return null
+        val reach = undoReach()
+        val target = (0..reach).lastOrNull { i -> history[i].turn == ph.turn && history[i].phase == PhaseType.MAIN1 } ?: return null
+        combatRedo = true
+        Log.w("Undo", "combat undo to entry $target of ${history.size}")
+        return target
     }
 
     /** Back to just before log line [logIndex] (counted from the game's first line), if the undo history reaches it. */
@@ -744,6 +794,15 @@ class ComposeGuiGame : NetworkGuiGame() {
         // The prompt on screen belongs to the state we left: Forge asks again from the restored one.
         promptInput = null
         input.restartPrompt()
+        if (combatRedo) {
+            combatRedo = false
+            stopAtCombatBegin = true
+            // Pass the restored main phase on to the beginning of combat.
+            ThreadUtil.delay(300) { onGameThread {
+                val inMain1 = gameView?.game?.phaseHandler?.phase == PhaseType.MAIN1
+                if (stopAtCombatBegin && inMain1 && currentInput() is InputPassPriority) gameController?.selectButtonOk()
+            } }
+        }
         requestRefresh()
     }
 
@@ -911,6 +970,7 @@ class ComposeGuiGame : NetworkGuiGame() {
     override fun isUiSetToSkipPhase(playerTurn: PlayerView, phase: PhaseType): Boolean {
         val myTurn = isLocalPlayer(playerTurn)
         val stops = if (myTurn) MY_TURN_STOPS else OPPONENT_TURN_STOPS
+        if (myTurn && phase == PhaseType.COMBAT_BEGIN && stopAtCombatBegin) return false
         return phase !in stops
     }
 
@@ -1222,6 +1282,10 @@ class ComposeGuiGame : NetworkGuiGame() {
     companion object {
         private const val OLD_SAVE_NOTE = "This game was saved before v0.64, so it has no steps from before the save. Undo works for the plays you make from now on."
         private val MY_TURN_STOPS = setOf(PhaseType.MAIN1, PhaseType.COMBAT_DECLARE_ATTACKERS, PhaseType.COMBAT_DECLARE_BLOCKERS, PhaseType.MAIN2)
+        private val COMBAT_STEPS = setOf(
+            PhaseType.COMBAT_DECLARE_ATTACKERS, PhaseType.COMBAT_DECLARE_BLOCKERS,
+            PhaseType.COMBAT_FIRST_STRIKE_DAMAGE, PhaseType.COMBAT_DAMAGE, PhaseType.COMBAT_END,
+        )
         private val OPPONENT_TURN_STOPS = setOf(PhaseType.COMBAT_DECLARE_BLOCKERS, PhaseType.END_OF_TURN)
     }
 }
