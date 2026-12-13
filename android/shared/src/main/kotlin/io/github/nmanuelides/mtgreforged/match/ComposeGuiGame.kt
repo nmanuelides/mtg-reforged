@@ -665,7 +665,11 @@ class ComposeGuiGame : NetworkGuiGame() {
             .onFailure { Log.w("Undo", "recording failed", it); undoError = it.message ?: it.javaClass.simpleName }
         requestRefresh()
         // After the recording, so undo still reaches this stop (the restored prompt isn't auto-passed).
-        if (passWhenStuck && !resolveAll && nothingToPlay(game)) {
+        // After blockers on my own turn the game always waits for me, even with nothing to play:
+        // it's the moment to see how the attack was blocked before damage.
+        val seeBlocks = game.phaseHandler.phase == PhaseType.COMBAT_DECLARE_BLOCKERS &&
+            game.phaseHandler.playerTurn == (gameController as? PlayerControllerHuman)?.player
+        if (passWhenStuck && !resolveAll && !seeBlocks && nothingToPlay(game)) {
             // Not at once, or the AI's turns fly by: a spell waiting on the stack stays up long
             // enough to read, and each step of an opponent's turn shows for a moment.
             val me = (gameController as? PlayerControllerHuman)?.player

@@ -839,6 +839,12 @@
       "title": "v1.94 · Creeping Renaissance for the AI",
       "body": "The AI can now play Creeping Renaissance: it casts it when its graveyard holds at least three cards of one permanent type and picks the type with the most cards (lands count half once it has five).",
       "link": null
+    },
+    {
+      "id": "v1.95.0",
+      "title": "v1.95 · See the blocks before damage",
+      "body": "On your own turn, the game now always stops after blockers are declared, even when you have nothing to play, so you can see how your attack was blocked before damage is dealt. Press OK to go on.",
+      "link": null
     }
   ]
 }
