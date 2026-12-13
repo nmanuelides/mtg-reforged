@@ -2530,6 +2530,34 @@ public class ComputerUtil {
         return getCardsToDiscardFromOpponent(aiChooser, p, sa, validCards, min, max);
     }
 
+    /**
+     * Creeping Renaissance: the card type with the most cards worth getting back in the AI's graveyard (lands count
+     * half once the AI has five of them). Returns "" when nothing is there.
+     */
+    public static String mostReturnableTypeInGraveyard(final Player ai, final Collection<String> validTypes) {
+        String best = "";
+        double bestScore = 0;
+        for (String type : validTypes) {
+            final double score = returnableTypeScore(ai, type);
+            if (score > bestScore) {
+                bestScore = score;
+                best = type;
+            }
+        }
+        return best;
+    }
+
+    public static double returnableTypeScore(final Player ai, final String type) {
+        final boolean enoughLands = ai.getLandsInPlay().size() >= 5;
+        double score = 0;
+        for (Card c : ai.getCardsIn(ZoneType.Graveyard)) {
+            if (c.getType().hasStringType(type)) {
+                score += type.equals("Land") && enoughLands ? 0.5 : 1;
+            }
+        }
+        return score;
+    }
+
     public static String chooseSomeType(Player ai, String kindOfType, SpellAbility sa, Collection<String> validTypes) {
         final String logic = sa.getParam("AILogic");
 
@@ -2563,7 +2591,9 @@ public class ComputerUtil {
             // TODO
             // computer will need to choose a type based on whether it needs a creature or land,
             // otherwise, lib search for most common type left then, reveal chosenType to Human
-            if ("Turnabout".equals(logic)) {
+            if ("MostInGraveyard".equals(logic)) {
+                chosen = mostReturnableTypeInGraveyard(ai, validTypes);
+            } else if ("Turnabout".equals(logic)) {
                 // the lands are what a mana loop untaps
                 chosen = validTypes.contains("Land") ? "Land" : "";
             } else if (game.getPhaseHandler().is(PhaseType.UNTAP) && logic == null) { // Storage Matrix

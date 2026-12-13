@@ -833,6 +833,12 @@
       "title": "v1.93 · Blockers dialog, discard fix",
       "body": "Declaring blockers now opens a big dialog: attackers on the left, your creatures on the right. Tap an attacker, then the creatures that block it, and arrows show each block; press Block to go on, or See the board to look around first. Discarding down to hand size when playing with friends now lets you pick the cards instead of discarding your whole hand. The red glow at the screen edges no longer gets stuck after your turn ends.",
       "link": null
+    },
+    {
+      "id": "v1.94.0",
+      "title": "v1.94 · Creeping Renaissance for the AI",
+      "body": "The AI can now play Creeping Renaissance: it casts it when its graveyard holds at least three cards of one permanent type and picks the type with the most cards (lands count half once it has five).",
+      "link": null
     }
   ]
 }

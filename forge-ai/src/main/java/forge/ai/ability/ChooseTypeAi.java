@@ -44,6 +44,13 @@ public class ChooseTypeAi extends SpellAbilityAi {
             return !chooseType(sa, aiPlayer.getCardsIn(ZoneType.Hand, ZoneType.Battlefield)).isEmpty()
                     ? new AiAbilityDecision(100, AiPlayDecision.WillPlay)
                     : new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+        } else if ("MostInGraveyard".equals(aiLogic)) {
+            // return a whole permanent type from the graveyard: worth a card only for three or more
+            final java.util.List<String> types = java.util.List.of("Artifact", "Creature", "Enchantment", "Land", "Planeswalker", "Battle");
+            final String type = ComputerUtil.mostReturnableTypeInGraveyard(aiPlayer, types);
+            return !type.isEmpty() && ComputerUtil.returnableTypeScore(aiPlayer, type) >= 3
+                    ? new AiAbilityDecision(100, AiPlayDecision.WillPlay)
+                    : new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
         } else if ("MostProminentOppControls".equals(aiLogic)) {
             return !chooseType(sa, aiPlayer.getOpponents().getCardsIn(ZoneType.Battlefield)).isEmpty()
                     ? new AiAbilityDecision(100, AiPlayDecision.WillPlay)
