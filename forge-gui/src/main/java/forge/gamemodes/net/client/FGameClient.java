@@ -52,7 +52,8 @@ public class FGameClient implements IToServer, IHasForgeLog {
     }
 
     static final int HEARTBEAT_INTERVAL_SECONDS = Integer.getInteger("forge.net.heartbeatInterval", 15);
-    static final int READER_IDLE_SECONDS = 45;
+    // MTG Reforged: configurable so phones notice a dropped connection in seconds, not a minute.
+    static final int READER_IDLE_SECONDS = Integer.getInteger("forge.net.readerIdle", 45);
     private static final int[] BACKOFF_SECONDS = {1, 5, 15, 45, 60};
     private static final int RESUME_WATCH_SECONDS = 5;
     private final IGuiGame clientGui;

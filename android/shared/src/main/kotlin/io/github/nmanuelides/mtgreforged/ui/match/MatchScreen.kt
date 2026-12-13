@@ -201,6 +201,7 @@ fun MatchScreen(game: ComposeGuiGame, onLeave: () -> Unit) {
         ImpactAnimations(state)
         state.boardChoice?.let { BoardChoiceDialog(state, it, game) }
         if (state.declaringBlocks) BlockersDialog(state, game)
+        game.connectionProblem.collectAsState().value?.let { ConnectionOverlay(it, onLeave) }
         state.zoneChoice?.let { ZoneChoiceDialog(state, it, game) }
         CastSpotlight(state)
 
@@ -1431,6 +1432,25 @@ internal fun PlayerPortrait(seat: Int, name: String, commander: String?, ring: C
             Box(Modifier.fillMaxSize().background(ring, CircleShape), contentAlignment = Alignment.Center) {
                 Text(name.take(1).uppercase(), fontFamily = Cinzel, fontWeight = FontWeight.Bold, color = Palette.OnAccent)
             }
+        }
+    }
+}
+
+/** Greys out the board and blocks taps while a network guest has lost the host. */
+@Composable
+private fun ConnectionOverlay(message: String, onLeave: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.padding(24.dp).background(Palette.PaperLight).ornateFrame(Palette.Terracotta, inset = 3.dp).padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(message, color = Palette.Ink, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+            OrnateButton("Leave game", onLeave)
         }
     }
 }

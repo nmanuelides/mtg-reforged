@@ -857,6 +857,12 @@
       "title": "v1.97 · No more frozen buttons for friends who join",
       "body": "Fixes friends who joined a game getting stuck with buttons that did nothing on big boards: the screen now redraws only as often as the phone can keep up with.",
       "link": null
+    },
+    {
+      "id": "v1.98.0",
+      "title": "v1.98 · Connection problems warning",
+      "body": "If you joined a friend's game and the connection drops, within a few seconds the board greys out with a warning while the app reconnects on its own, and comes back when the connection does. If it can't reconnect, it tells you so and lets you leave the game.",
+      "link": null
     }
   ]
 }

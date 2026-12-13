@@ -115,6 +115,20 @@ class ComposeGuiGame : NetworkGuiGame() {
 
     @Volatile private var lastBuildMs = 0L
 
+    /** Set while a guest has lost the host: what to say over the greyed-out board. */
+    val connectionProblem = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    override fun onReconnectStateChanged(state: forge.gamemodes.net.client.FGameClient.ReconnectState, attemptIndex: Int, nextDelaySeconds: Int) {
+        connectionProblem.value = when (state) {
+            forge.gamemodes.net.client.FGameClient.ReconnectState.CONNECTED -> null
+            forge.gamemodes.net.client.FGameClient.ReconnectState.RECONNECTING ->
+                "Connection problems: lost the host. Reconnecting" + (if (attemptIndex > 0) " (try ${attemptIndex + 1})" else "") + "…"
+            forge.gamemodes.net.client.FGameClient.ReconnectState.FAILED -> "Couldn't reconnect to the host. Check your internet and join the game again."
+            forge.gamemodes.net.client.FGameClient.ReconnectState.SEAT_LOST -> "Your seat in this game was lost while you were disconnected."
+        }
+        requestRefresh()
+    }
+
     private fun rebuild() {
         val view = gameView ?: return
         // Game objects are mutated by the game thread; a torn read just means we try again.

@@ -121,6 +121,10 @@ object Online {
 
     /** Joins a friend's lobby by room code ("K7QXM") or address ("192.168.1.20[:36743]"). Call off the main thread. */
     fun join(address: String, format: Engine.Format, playerName: String) {
+        // Heartbeats every 4 s and give up on silence after 12 s: a dropped connection shows on
+        // screen quickly and reconnecting starts at once (Forge's defaults are 15 s and 45 s).
+        System.setProperty("forge.net.heartbeatInterval", "4")
+        System.setProperty("forge.net.readerIdle", "12")
         leave()
         rename(playerName)
         _lobby.value = Lobby(Role.Guest, format)
