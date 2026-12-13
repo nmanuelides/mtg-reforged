@@ -95,7 +95,10 @@ private val symbol = Regex("\\{([^}]+)\\}")
 
 /** [text] with {W}, {U}, {T}, {2}... drawn as mana and tap symbols. */
 @Composable
-private fun ManaText(text: String, style: TextStyle, color: Color) {
+fun ManaText(
+    text: String, style: TextStyle, color: Color = Color.Unspecified, modifier: Modifier = Modifier,
+    textAlign: androidx.compose.ui.text.style.TextAlign? = null, maxLines: Int = Int.MAX_VALUE,
+) {
     val tokens = symbol.findAll(text).map { it.groupValues[1] }.toSet()
     val annotated = buildAnnotatedString {
         var last = 0
@@ -109,7 +112,7 @@ private fun ManaText(text: String, style: TextStyle, color: Color) {
     val inline = tokens.associateWith { token ->
         InlineTextContent(Placeholder(1.25.em, 1.25.em, PlaceholderVerticalAlign.TextCenter)) { SymbolIcon(token) }
     }
-    Text(annotated, style = style, color = color, inlineContent = inline)
+    Text(annotated, modifier, style = style, color = color, inlineContent = inline, textAlign = textAlign, maxLines = maxLines)
 }
 
 @Composable

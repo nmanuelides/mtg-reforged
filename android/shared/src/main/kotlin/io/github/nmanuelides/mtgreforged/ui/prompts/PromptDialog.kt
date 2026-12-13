@@ -57,6 +57,7 @@ import io.github.nmanuelides.mtgreforged.ui.components.OrnateStyle
 import io.github.nmanuelides.mtgreforged.ui.components.SectionLabel
 import io.github.nmanuelides.mtgreforged.ui.components.ornateFrame
 import io.github.nmanuelides.mtgreforged.ui.theme.Palette
+import io.github.nmanuelides.mtgreforged.ui.match.ManaText
 import io.github.nmanuelides.mtgreforged.ui.components.mouseDrag
 
 /** Renders whatever question the engine is currently waiting on. */
@@ -86,10 +87,10 @@ private fun PromptFrame(title: String, wide: Boolean = false, content: @Composab
 
 @Composable
 private fun Body(text: String) {
-    Text(
+    ManaText(
         text,
-        Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
-        style = MaterialTheme.typography.bodyLarge,
+        MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
         textAlign = TextAlign.Center,
     )
 }
@@ -209,22 +210,22 @@ private fun CardChoice(item: PromptItem, selected: Boolean, onClick: () -> Unit)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(150.dp)) {
         ZoomableTile(item.card!!, 150.dp, mark = if (selected) CardMark.Highlighted else CardMark.None, onTap = onClick)
         Spacer(Modifier.height(4.dp))
-        Text(item.label, style = MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.Center)
+        ManaText(item.label, MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
 private fun TextChoice(label: String, selected: Boolean, onClick: () -> Unit) {
-    Text(
+    ManaText(
         label,
-        Modifier
+        MaterialTheme.typography.bodyLarge,
+        modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .background(if (selected) Palette.EmberSoft else Palette.PaperLight)
             .ornateFrame(if (selected) Palette.Terracotta else Palette.Line, inset = 3.dp, corners = false)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        style = MaterialTheme.typography.bodyLarge,
     )
 }
 
@@ -237,7 +238,7 @@ private fun OrderDialog(p: Prompt.Order, onDone: (List<Int>) -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                     Text("${pos + 1}.", Modifier.width(28.dp), style = MaterialTheme.typography.titleMedium, color = Palette.Terracotta)
                     p.items[idx].card?.let { ZoomableTile(it, 48.dp); Spacer(Modifier.width(10.dp)) }
-                    Text(p.items[idx].label, Modifier.weight(1f), maxLines = 2, style = MaterialTheme.typography.bodyLarge)
+                    ManaText(p.items[idx].label, MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 2)
                     IconButton(onClick = { if (pos > 0) order.add(pos - 1, order.removeAt(pos)) }, enabled = pos > 0) {
                         Icon(Icons.Default.KeyboardArrowUp, "Up", tint = Palette.Terracotta)
                     }
@@ -268,7 +269,7 @@ private fun DistributeDialog(p: Prompt.Distribute, onDone: (List<Int>?) -> Unit)
             itemsIndexed(p.targets) { i, target ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     target.card?.let { ZoomableTile(it, 48.dp); Spacer(Modifier.width(10.dp)) }
-                    Text(target.label, Modifier.weight(1f), maxLines = 2, style = MaterialTheme.typography.bodyLarge)
+                    ManaText(target.label, MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 2)
                     IconButton(onClick = { if (amounts[i] > 0) amounts[i]-- }) { Icon(Icons.Default.Remove, "Less", tint = Palette.Terracotta) }
                     Text("${amounts[i]}", Modifier.width(32.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
                     IconButton(onClick = { if (assigned < p.total) amounts[i]++ }) { Icon(Icons.Default.Add, "More", tint = Palette.Terracotta) }
