@@ -851,6 +851,12 @@
       "title": "v1.96 · Faster for friends who join",
       "body": "Playing with friends is much snappier for those who joined: tapping a land or playing a card no longer waits for an extra trip to the host and back, and their screen updates right away. Also, a card zoomed with a long press no longer gets stuck on screen when the phase changes while you hold it.",
       "link": null
+    },
+    {
+      "id": "v1.97.0",
+      "title": "v1.97 · No more frozen buttons for friends who join",
+      "body": "Fixes friends who joined a game getting stuck with buttons that did nothing on big boards: the screen now redraws only as often as the phone can keep up with.",
+      "link": null
     }
   ]
 }

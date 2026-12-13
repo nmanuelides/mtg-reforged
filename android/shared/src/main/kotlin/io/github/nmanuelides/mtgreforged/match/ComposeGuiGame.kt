@@ -100,19 +100,27 @@ class ComposeGuiGame : NetworkGuiGame() {
         // While others (the AI) are thinking, redraw a few times a second instead of every
         // frame: each redraw walks the whole board on the main thread, and on big late-game
         // boards that CPU is better spent on the AI.
-        // A network guest runs no AI (and has no inputs of its own): always redraw right away.
+        // A network guest runs no AI (and has no inputs of its own): redraw soon there too.
         val waitingForMe = isGuest || runCatching { currentInput() != null }.getOrDefault(true)
-        MainThread.postDelayed(if (waitingForMe) 16L else 150L) {
+        // Never redraw more often than twice the time a redraw takes, so a big board on a slow
+        // phone can't keep the main thread busy and leave the buttons unresponsive.
+        val soon = (lastBuildMs * 2).coerceIn(16L, 150L)
+        MainThread.postDelayed(if (waitingForMe) soon else 150L) {
             refreshQueued = false
+            val t0 = System.nanoTime()
             rebuild()
+            lastBuildMs = (System.nanoTime() - t0) / 1_000_000
         }
     }
+
+    @Volatile private var lastBuildMs = 0L
 
     private fun rebuild() {
         val view = gameView ?: return
         // Game objects are mutated by the game thread; a torn read just means we try again.
         val snapshot = runCatching { buildSnapshot(view) }.getOrElse {
-            requestRefresh()
+            Log.w("Match", "snapshot failed, retrying", it)
+            MainThread.postDelayed(100L) { requestRefresh() }
             return
         }
         _state.value = snapshot
