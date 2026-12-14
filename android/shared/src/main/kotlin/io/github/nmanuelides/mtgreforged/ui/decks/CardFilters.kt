@@ -202,9 +202,20 @@ data class CardFilter(
     }
 
     private fun matchesText(oracle: String, terms: List<String>) = when (text.mode) {
-        GroupMode.Any -> terms.any { it in oracle }
-        GroupMode.All -> terms.all { it in oracle }
-        GroupMode.Not -> terms.none { it in oracle }
+        GroupMode.Any -> terms.any { startsAWord(oracle, it) }
+        GroupMode.All -> terms.all { startsAWord(oracle, it) }
+        GroupMode.Not -> terms.none { startsAWord(oracle, it) }
+    }
+
+    /** The term appears at the start of a word: "target" finds "targets", but "gets" doesn't. */
+    private fun startsAWord(oracle: String, term: String): Boolean {
+        var from = 0
+        while (true) {
+            val at = oracle.indexOf(term, from)
+            if (at < 0) return false
+            if (at == 0 || !oracle[at - 1].isLetterOrDigit()) return true
+            from = at + 1
+        }
     }
 
     private fun matchesColors(rules: CardRules, mask: Int): Boolean {

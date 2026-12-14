@@ -863,6 +863,12 @@
       "title": "v1.98 · Connection problems warning",
       "body": "If you joined a friend's game and the connection drops, within a few seconds the board greys out with a warning while the app reconnects on its own, and comes back when the connection does. If it can't reconnect, it tells you so and lets you leave the game.",
       "link": null
+    },
+    {
+      "id": "v1.99.0",
+      "title": "v1.99 · Smarter rules-text filter",
+      "body": "The rules-text filter in the card search now matches words from their start: \"gets\" no longer finds cards that only say \"targets\", while \"target\" still finds \"targets\".",
+      "link": null
     }
   ]
 }
