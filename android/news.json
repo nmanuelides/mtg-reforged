@@ -917,6 +917,12 @@
       "title": "New in v2.07",
       "body": "• The AI now plays 55 more cards from its decks, like Forbid, Disallow, Grixis Charm, Jund Charm, Blood Rites, Kris Mage and Drawn from Dreams.",
       "link": null
+        },
+    {
+      "id": "v2.08",
+      "title": "New in v2.08",
+      "body": "• The AI now plays 61 more cards from its decks, like Overwhelm, Tergrid's Shadow, Stronghold Assassin, Magma Burst, Mad Prophet, Ensnare and Adanto Vanguard.",
+      "link": null
     }
   ]
 }
