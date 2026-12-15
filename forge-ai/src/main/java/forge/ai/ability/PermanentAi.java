@@ -202,7 +202,11 @@ public class PermanentAi extends SpellAbilityAi {
 
             ManaCost mCost = sa.getPayCosts().getTotalMana();
             boolean isZeroCost = mCost.isZero();
-            for (int i = 0; i < 10; i++) {
+            // AIMultikickerMax caps the kicks at what they can use (Marshal's Anthem: creatures to return)
+            final int maxKicks = source.hasSVar("AIMultikickerMax")
+                    ? Math.max(0, Math.min(10, AbilityUtils.calculateAmount(source, "AIMultikickerMax", sa))) : 10;
+            sa.setOptionalKeywordAmount(ki, 0);
+            for (int i = 0; i < maxKicks; i++) {
                 mCost = ManaCost.combine(mCost, mkCost);
                 ManaCostBeingPaid mcbp = new ManaCostBeingPaid(mCost);
                 if (!ComputerUtilMana.canPayManaCost(mcbp, sa, ai, false)) {

@@ -44,6 +44,19 @@ public class DiscardAi extends SpellAbilityAi {
             return SpecialCardAi.VolrathsShapeshifter.consider(ai, sa);
         }
 
+        if (aiLogic.equals("Wheel")) {
+            // Windfall, Magus of the Wheel: everyone trades their hand for new cards, so only
+            // do it with a small hand that is no bigger than any opponent's
+            final int mine = CardLists.count(ai.getCardsIn(ZoneType.Hand), c -> !c.equals(source));
+            int theirs = 0;
+            for (Player p : ai.getOpponents()) {
+                theirs = Math.max(theirs, p.getCardsIn(ZoneType.Hand).size());
+            }
+            if (mine > 2 || mine > theirs) {
+                return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+            }
+        }
+
         final boolean humanHasHand = !ai.getWeakestOpponent().getCardsIn(ZoneType.Hand).isEmpty();
 
         if (sa.usesTargeting()) {

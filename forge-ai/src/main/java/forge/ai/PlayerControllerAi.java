@@ -2163,6 +2163,9 @@ public class PlayerControllerAi extends PlayerController {
             // so a zero-mana permanent such as Everflowing Chalice is not cast without a charge.
             max = Math.min(max, 10); // keep the same bound used by PermanentAi's multikicker probe
         }
+        if (keyword.getKeyword() == Keyword.MULTIKICKER && sa.getHostCard().hasSVar("AIMultikickerMax")) {
+            max = Math.min(max, Math.max(0, AbilityUtils.calculateAmount(sa.getHostCard(), "AIMultikickerMax", sa)));
+        }
         // TODO: improve the logic depending on the keyword and the playability of the cost-modified SA (enough targets present etc.)
         if (keyword.getKeyword() == Keyword.CASUALTY
                 && "true".equalsIgnoreCase(sa.getHostCard().getSVar("AINoCasualtyPayment"))) {

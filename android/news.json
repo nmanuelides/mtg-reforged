@@ -893,6 +893,12 @@
       "title": "v2.03 · 37 more cards the AI can play",
       "body": "The AI can now play 37 cards it used to skip, so decks with them no longer show \"AI can't play these cards well\": Surveyor's Scope, Mirror Entity, Sword of the Paruns, Conjurer's Closet, Saltcrusted Steppe, Aethermage's Touch, Darksteel Mutation, Flickerform, Djinn of Infinite Deceits, Launch Party, Roar of Challenge, Sawtooth Loon, Ancient Spring, Guard Dogs, Waterspout Elemental, Sisay's Ingenuity, Tidal Visionary, Mistform Warchief, Dispersal Shield, Parallel Thoughts, Mischievous Quanar, Goblin Machinist, Talon of Pain, Krark-Clan Stoker, Grab the Reins, Tinder Wall, Stalking Yeti, Bounty of the Hunt, Orcish Lumberjack, Giant Trap Door Spider, Rimehorn Aurochs, Rainbow Crow, Chromatic Sphere, Pyric Salamander, Meddle, Firestorm and Crystal Vein. Mirror Entity pumps its attackers after blocks, Firestorm picks how many cards to discard by what it kills, Sawtooth Loon puts its worst cards on the bottom, Dispersal Shield only counters spells it can, and Waterspout Elemental is only kicked when you have at least three more creatures.",
       "link": null
+        },
+    {
+      "id": "v2.04",
+      "title": "New in v2.04",
+      "body": "• The AI now plays 29 more cards that show up in its decks, like Beast Within, Faithless Looting, Decree of Pain, Gaze of Granite and Viscera Seer.\n• Windfall and Magus of the Wheel are only used with a small hand, Marshal's Anthem is only kicked once per creature it can bring back, and Biomass Mutation pumps attackers after blocks.",
+      "link": null
     }
   ]
 }
