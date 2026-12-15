@@ -33,8 +33,10 @@ fun cardTest(context: DesktopContext, args: List<String>): Nothing {
             stateText, 3, System.currentTimeMillis(),
         ),
     )
-    var casted = false
+    var casted = System.getenv("CARD_EXILE") == "1"
     var last = ""
+    var pick = 0
+    var recast = false
     var quiet = 0
     while (true) {
         Thread.sleep(300)
@@ -48,7 +50,8 @@ fun cardTest(context: DesktopContext, args: List<String>): Nothing {
                     is Prompt.Message -> Unit
                     is Prompt.Options -> p.defaultOption
                     is Prompt.Input -> p.initial
-                    is Prompt.Choose -> (0 until p.min.coerceAtLeast(0)).toList()
+                    is Prompt.Choose -> System.getenv("CARD_PICK")?.toIntOrNull()?.takeIf { pick < 1 }?.let { pick++; listOf(it) }
+                        ?: (0 until p.min.coerceAtLeast(0)).toList()
                     is Prompt.Order -> p.items.indices.toList()
                     is Prompt.Distribute -> p.initial
                 },
@@ -63,6 +66,14 @@ fun cardTest(context: DesktopContext, args: List<String>): Nothing {
         when {
             !casted && handCard != null && s.prompt.passesPriority -> { log("casting ${handCard.name}"); casted = true; game.tapCard(handCard.id) }
             wanted != null && quiet == 2 -> { log("targeting ${wanted.name}"); game.tapCard(wanted.id) }
+            System.getenv("CARD_WARP") == "1" && casted && (s.turn >= 3 || System.getenv("CARD_EXILE") == "1") && s.activePlayerId == me.id && s.phase == forge.game.phase.PhaseType.MAIN1 && s.prompt.passesPriority && quiet > 2 && !recast -> {
+                log("hand now: " + me.hand.joinToString { "${it.name}${it.fromZone?.let { z -> " [from $z]" } ?: ""}" } + " | exile: " + me.exile.joinToString { it.name } + " | command: " + me.command.joinToString { it.name })
+                val again = me.command.firstOrNull { it.name == cast && it.fromZone != null }
+                if (again == null) { log("NOT IN HAND"); exitProcess(1) }
+                recast = true; game.tapCard(again.id)
+            }
+            System.getenv("CARD_WARP") == "1" && !recast && casted && quiet > 3 && s.prompt.okEnabled -> game.pressOk()
+            System.getenv("CARD_WARP") == "1" && !recast -> {}
             casted && s.stack.isEmpty() && s.prompt.passesPriority && quiet > 3 -> {
                 log("DONE. opponent board: " + s.opponents.flatMap { it.battlefield }.joinToString { "${it.name} dmg=${it.damage}" })
                 log("my board: " + me.battlefield.joinToString { it.name })

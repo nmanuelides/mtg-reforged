@@ -435,6 +435,10 @@ public class GameState {
             if (c.getExiledWith() != null) {
                 newText.append("|ExiledWith:").append(c.getExiledWith().getId());
             }
+            // MTG Reforged: keep warp's "you may cast it from exile" across a save.
+            if (c.isWarped() || c.getOwner().getCardsIn(ZoneType.Command).anyMatch(e -> e.getName().startsWith("Warped ") && e.isRemembered(c))) {
+                newText.append("|Warped");
+            }
             if (c.isFaceDown()) {
                 newText.append("|FaceDown"); // Exiled face down
             }
@@ -648,6 +652,7 @@ public class GameState {
         handleCardAttachments();
         handleChosenEntities();
         handleRememberedEntities();
+        handleLegacyWarp(game);
         handleMergedCards();
         handleScriptExecution(game);
         handlePrecastSpells(game);
@@ -805,6 +810,32 @@ public class GameState {
                 c.setExiledBy(exiledWith.getController());
             }
         }
+    }
+
+    private void handleLegacyWarp(final Game game) {
+        // MTG Reforged: saves from before "|Warped" existed lost the warp effect; a warp card sitting
+        // in exile on its own almost always got there by warp, so give it back.
+        for (Player p : game.getPlayers()) {
+            for (Card c : p.getCardsIn(ZoneType.Exile).threadSafeIterable()) {
+                if (c.hasKeyword(forge.game.keyword.Keyword.WARP) && !warpedOnLoad.contains(c)
+                        && !cardToExiledWithId.containsKey(c) && !c.isForetold() && !c.isFaceDown()) {
+                    addWarpEffect(c);
+                }
+            }
+        }
+    }
+
+    private final Set<Card> warpedOnLoad = new HashSet<>();
+
+    /** The command-zone effect warp leaves behind: the owner may cast the card from exile. */
+    private void addWarpEffect(final Card c) {
+        warpedOnLoad.add(c);
+        String ab = "DB$ Effect | Name$ Warped " + c.getName() + " | RememberObjects$ Self | StaticAbilities$ Play | ForgetOnMoved$ Exile | Duration$ Permanent";
+        SpellAbility sa = AbilityFactory.getAbility(ab, c);
+        sa.setSVar("Play", "Mode$ Continuous | MayPlay$ True | EffectZone$ Command | Affected$ Card.IsRemembered+nonLand"
+                + " | AffectedZone$ Exile | Description$ You may cast the card.");
+        sa.setActivatingPlayer(c.getOwner());
+        sa.resolve();
     }
 
     private int parseTargetInScript(final String tgtDef) {
@@ -1369,6 +1400,9 @@ public class GameState {
                     }
                     c.setState(CardStateName.Meld, true);
                     c.setBackSide(true);
+                }
+                else if (info.equals("Warped")) {
+                    addWarpEffect(c);
                 }
                 else if (info.startsWith("OnAdventure")) {
                     String abAdventure = "DB$ Effect | RememberObjects$ Self | StaticAbilities$ Play | ForgetOnMoved$ Exile | Duration$ Permanent | ConditionDefined$ Self | ConditionPresent$ Card.!copiedSpell";

@@ -170,11 +170,15 @@ class ComposeGuiGame : NetworkGuiGame() {
                 poison = p.getCounters(forge.game.card.CounterEnumType.POISON),
                 handSize = p.getZoneSize(ZoneType.Hand),
                 librarySize = p.getZoneSize(ZoneType.Library),
-                hand = zone(p, ZoneType.Hand) + playableElsewhere(p).map { (v, z) -> card(v).copy(fromZone = z) },
+                hand = zone(p, ZoneType.Hand),
                 battlefield = zone(p, ZoneType.Battlefield),
                 graveyard = zone(p, ZoneType.Graveyard),
                 exile = zone(p, ZoneType.Exile),
-                command = zone(p, ZoneType.Command),
+                // Cards castable from exile/graveyard sit beside the mana like the command zone, tap to
+                // cast; they stand in for warp's "Warped …" reminder, which can't be cast itself.
+                command = playableElsewhere(p).map { (v, z) -> card(v).copy(fromZone = z) }.let { extra ->
+                    zone(p, ZoneType.Command).filterNot { extra.isNotEmpty() && it.name.startsWith("Warped ") } + extra
+                },
                 commanderDamage = allCommanders.mapNotNull { c ->
                     p.getCommanderDamage(c).takeIf { it > 0 }?.let { c.name to it }
                 },
@@ -710,8 +714,8 @@ class ComposeGuiGame : NetworkGuiGame() {
     /** No spell, land or ability (mana abilities aside) the player could use now, and no floating mana. */
     /**
      * My cards outside the hand that I could cast or play right now (warp and foretell from exile,
-     * flashback and escape from the graveyard, the top of the library…): the hand shows them
-     * too, labelled with their zone, since tapping them in a zone viewer only zooms them.
+     * flashback and escape from the graveyard, the top of the library…): shown beside the mana
+     * so they can be tapped to cast, since tapping them in a zone viewer only zooms them.
      */
     private fun playableElsewhere(p: PlayerView): List<Pair<CardView, String>> = runCatching<List<Pair<CardView, String>>> {
         if (!isLocalPlayer(p) || currentInput() !is InputPassPriority) return emptyList()
