@@ -881,6 +881,12 @@
       "title": "v2.01 · Warp survives saved games",
       "body": "A card exiled with warp could not be cast after loading a saved game: the save forgot it came from warp. Saves now remember it, and older saves get it back. Cards you can cast from exile or the graveyard now sit next to your mana (where warp's reminder was) instead of in your hand: tap them there to cast them.",
       "link": null
+    },
+    {
+      "id": "v2.02.0",
+      "title": "v2.02 · Warp in older saves, for real",
+      "body": "Fixes saved games from before v2.01 where a card exiled with warp still couldn't be cast: it now shows next to your mana and can be cast from exile.",
+      "link": null
     }
   ]
 }

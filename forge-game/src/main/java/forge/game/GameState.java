@@ -818,7 +818,7 @@ public class GameState {
         for (Player p : game.getPlayers()) {
             for (Card c : p.getCardsIn(ZoneType.Exile).threadSafeIterable()) {
                 if (c.hasKeyword(forge.game.keyword.Keyword.WARP) && !warpedOnLoad.contains(c)
-                        && !cardToExiledWithId.containsKey(c) && !c.isForetold() && !c.isFaceDown()) {
+                        && (c.getExiledWith() == null || c.getExiledWith().equals(c)) && !c.isForetold() && !c.isFaceDown()) {
                     addWarpEffect(c);
                 }
             }
