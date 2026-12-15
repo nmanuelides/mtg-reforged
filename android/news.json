@@ -905,6 +905,12 @@
       "title": "New in v2.05",
       "body": "• The AI now plays 24 more cards from its decks, like Goblin Bombardment, Barter in Blood, Black Sun's Zenith, Greater Good, Ghave and Champion of Stray Souls.\n• Black Sun's Zenith is no longer cast when it would kill as many of the AI's creatures as yours.",
       "link": null
+        },
+    {
+      "id": "v2.06",
+      "title": "New in v2.06",
+      "body": "• The AI now plays 46 more cards from its decks, like Embercleave, Artillerize, Swan Song, Mystic Confluence, Zedruu and Prismatic Strands.\n• Jace's Archivist and Whispering Madness are only used with a small hand.",
+      "link": null
     }
   ]
 }
