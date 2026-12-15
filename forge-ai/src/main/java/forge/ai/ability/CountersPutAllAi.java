@@ -70,7 +70,9 @@ public class CountersPutAllAi extends SpellAbilityAi {
         if (curse) {
             if (type.equals("M1M1")) {
                 final List<Card> killable = CardLists.filter(hList, c -> c.getNetToughness() <= amount);
-                if (killable.size() <= 2) {
+                // Black Sun's Zenith hits everyone: don't lose as many creatures as the opponents do
+                final int ownKilled = CardLists.count(cList, c -> c.getNetToughness() <= amount);
+                if (killable.size() <= 2 || ownKilled >= killable.size()) {
                     return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
                 }
             } else {

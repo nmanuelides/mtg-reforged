@@ -899,6 +899,12 @@
       "title": "New in v2.04",
       "body": "• The AI now plays 29 more cards that show up in its decks, like Beast Within, Faithless Looting, Decree of Pain, Gaze of Granite and Viscera Seer.\n• Windfall and Magus of the Wheel are only used with a small hand, Marshal's Anthem is only kicked once per creature it can bring back, and Biomass Mutation pumps attackers after blocks.",
       "link": null
+        },
+    {
+      "id": "v2.05",
+      "title": "New in v2.05",
+      "body": "• The AI now plays 24 more cards from its decks, like Goblin Bombardment, Barter in Blood, Black Sun's Zenith, Greater Good, Ghave and Champion of Stray Souls.\n• Black Sun's Zenith is no longer cast when it would kill as many of the AI's creatures as yours.",
+      "link": null
     }
   ]
 }
