@@ -52,6 +52,31 @@ public class PumpAllAi extends PumpAiBase {
         final Cost abCost = sa.getPayCosts();
         final String logic = sa.getParamOrDefault("AILogic", "");
 
+        if (logic.equals("SweepX")) {
+            // Toxic Deluge: the smallest -X/-X (paid in life) that kills clearly more of the opponents' creatures
+            final int maxX = Math.min(ai.getLife() - 6, 15);
+            int bestX = 0, bestGain = 0;
+            for (int x = 1; x <= maxX; x++) {
+                int gain = 0;
+                for (final Card c : game.getCardsIn(ZoneType.Battlefield)) {
+                    if (!c.isCreature() || c.getNetToughness() > x) {
+                        continue;
+                    }
+                    final int v = ComputerUtilCard.evaluateCreature(c);
+                    gain += c.getController().isOpponentOf(ai) ? v : -v;
+                }
+                if (gain > bestGain + 60) {
+                    bestGain = gain;
+                    bestX = x;
+                }
+            }
+            if (bestX == 0 || bestGain < 250) {
+                return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+            }
+            sa.setXManaCostPaid(bestX);
+            return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
+        }
+
         if (logic.equals("UntapCombatTrick")) {
             PhaseHandler ph = ai.getGame().getPhaseHandler();
             if (!(ph.is(PhaseType.COMBAT_DECLARE_BLOCKERS, ai)

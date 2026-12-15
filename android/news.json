@@ -941,6 +941,12 @@
       "title": "New in v2.11",
       "body": "• The AI now plays 80 more cards from its decks, like Orzhov Charm, Prohibit, Rain of Rust, Smite, Twisted Image, The Chain Veil and Ob Nixilis of the Black Oath.\n• Fixed: Faithless Looting, Springleaf Drum, Chromatic Sphere and Searing Spear Askari go back to the list of cards the AI avoids.",
       "link": null
+        },
+    {
+      "id": "v2.12",
+      "title": "New in v2.12",
+      "body": "• The AI now plays 12 more cards from its decks, like Wizard Replica, Wild Guess, Vision Charm and Xenagos.\n• Toxic Deluge pays only the life it needs to wipe out more of your creatures than its own, and Curse of the Swine only exiles creatures worth more than a 2/2.",
+      "link": null
     }
   ]
 }
