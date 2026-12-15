@@ -78,6 +78,15 @@ public class CounterAi extends SpellAbilityAi {
             if (sa.hasParam("ConditionWouldDestroy") && !CounterEffect.checkForConditionWouldDestroy(sa, topSA)) {
                 return new AiAbilityDecision(0, AiPlayDecision.CantPlaySa);
             }
+            // Dispersal Shield: "counter it if its mana value is at most ..." does nothing to a bigger spell
+            if (sa.hasParam("ConditionCheckSVar") && sa.hasParam("ConditionSVarCompare") && topSA.getHostCard() != null
+                    && "Targeted$CardManaCost".equals(sa.getSVar(sa.getParam("ConditionCheckSVar")))) {
+                final String cmp = sa.getParam("ConditionSVarCompare");
+                final int limit = AbilityUtils.calculateAmount(source, cmp.substring(2), sa);
+                if (!forge.util.Expressions.compare(topSA.getHostCard().getCMC(), cmp, limit)) {
+                    return new AiAbilityDecision(0, AiPlayDecision.CantPlaySa);
+                }
+            }
 
             // check if the top ability on the stack corresponds to the AI-specific targeting declaration, if provided
             if (sa.hasParam("AITgts") && (topSA.getHostCard() == null

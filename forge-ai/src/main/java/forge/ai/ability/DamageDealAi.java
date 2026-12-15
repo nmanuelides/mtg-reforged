@@ -99,6 +99,9 @@ public class DamageDealAi extends DamageAiBase {
 
     @Override
     protected AiAbilityDecision canPlay(Player ai, SpellAbility sa) {
+        if ("Firestorm".equals(sa.getParam("AILogic"))) {
+            return firestorm(ai, sa);
+        }
         final Cost abCost = sa.getPayCosts();
         final Card source = sa.getHostCard();
         final String sourceName = ComputerUtilAbility.getAbilitySourceName(sa);
@@ -992,6 +995,52 @@ public class DamageDealAi extends DamageAiBase {
             return false;
         }
         return true;
+    }
+
+    /**
+     * Firestorm: discard X cards to deal X damage to each of X targets. Tries X = 3, 2, 1 and keeps the one whose
+     * kills are worth the most over the cards discarded (about 120 each); the opponent fills a spare target.
+     */
+    private static AiAbilityDecision firestorm(final Player ai, final SpellAbility sa) {
+        final Card source = sa.getHostCard();
+        final Player opp = AiAttackController.choosePreferredDefenderPlayer(ai);
+        final int handSize = CardLists.count(ai.getCardsIn(ZoneType.Hand), c -> !c.equals(source));
+        List<GameEntity> best = null;
+        int bestValue = 0;
+        for (int n = Math.min(3, handSize); n >= 1; n--) {
+            final int dmg = n;
+            final CardCollection killable = CardLists.filter(opp.getCreaturesInPlay(), c -> sa.canTarget(c)
+                    && ComputerUtilCombat.getEnoughDamageToKill(c, dmg, source, false) <= dmg);
+            ComputerUtilCard.sortByEvaluateCreature(killable);
+            final List<GameEntity> targets = Lists.newArrayList();
+            int value = 0;
+            for (Card c : killable) {
+                if (targets.size() < n) {
+                    targets.add(c);
+                    value += ComputerUtilCard.evaluateCreature(c);
+                }
+            }
+            if (targets.size() < n && sa.canTarget(opp) && opp.canLoseLife()) {
+                targets.add(opp);
+                value += opp.getLife() <= n ? 10000 : 20 * n;
+            }
+            if (targets.size() < n) {
+                continue;
+            }
+            value -= 120 * n;
+            if (value > bestValue) {
+                bestValue = value;
+                best = targets;
+            }
+        }
+        if (best == null) {
+            return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+        }
+        sa.resetTargets();
+        for (GameEntity t : best) {
+            sa.getTargets().add(t);
+        }
+        return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
     }
 
     @Override

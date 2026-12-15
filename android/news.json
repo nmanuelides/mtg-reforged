@@ -887,6 +887,12 @@
       "title": "v2.02 · Warp in older saves, for real",
       "body": "Fixes saved games from before v2.01 where a card exiled with warp still couldn't be cast: it now shows next to your mana and can be cast from exile.",
       "link": null
+    },
+    {
+      "id": "v2.03.0",
+      "title": "v2.03 · 37 more cards the AI can play",
+      "body": "The AI can now play 37 cards it used to skip, so decks with them no longer show \"AI can't play these cards well\": Surveyor's Scope, Mirror Entity, Sword of the Paruns, Conjurer's Closet, Saltcrusted Steppe, Aethermage's Touch, Darksteel Mutation, Flickerform, Djinn of Infinite Deceits, Launch Party, Roar of Challenge, Sawtooth Loon, Ancient Spring, Guard Dogs, Waterspout Elemental, Sisay's Ingenuity, Tidal Visionary, Mistform Warchief, Dispersal Shield, Parallel Thoughts, Mischievous Quanar, Goblin Machinist, Talon of Pain, Krark-Clan Stoker, Grab the Reins, Tinder Wall, Stalking Yeti, Bounty of the Hunt, Orcish Lumberjack, Giant Trap Door Spider, Rimehorn Aurochs, Rainbow Crow, Chromatic Sphere, Pyric Salamander, Meddle, Firestorm and Crystal Vein. Mirror Entity pumps its attackers after blocks, Firestorm picks how many cards to discard by what it kills, Sawtooth Loon puts its worst cards on the bottom, Dispersal Shield only counters spells it can, and Waterspout Elemental is only kicked when you have at least three more creatures.",
+      "link": null
     }
   ]
 }

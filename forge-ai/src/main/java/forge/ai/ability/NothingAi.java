@@ -23,6 +23,15 @@ import forge.game.trigger.Trigger;
 public class NothingAi extends SpellAbilityAi {
     @Override
     protected AiAbilityDecision checkApiLogic(final Player ai, final SpellAbility sa) {
+        // Flickerform: exile the enchanted creature to dodge what would kill it
+        if ("FlickerSave".equals(sa.getParam("AILogic"))) {
+            final Card enchanted = sa.getHostCard().getAttachedTo();
+            if (enchanted != null && enchanted.getController().equals(ai)
+                    && (forge.ai.ComputerUtil.predictThreatenedObjects(ai, sa, true).contains(enchanted)
+                    || forge.ai.ComputerUtil.predictCreatureWillDieThisTurn(ai, enchanted, sa, false))) {
+                return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
+            }
+        }
         return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
     }
 

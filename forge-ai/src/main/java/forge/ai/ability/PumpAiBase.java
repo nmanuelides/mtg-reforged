@@ -361,6 +361,17 @@ public abstract class PumpAiBase extends SpellAbilityAi {
             return combat != null && (combat.isBlocking(card) || combat.isBlocked(card));
         } else if (keyword.equals("Menace")) {
             return combat != null && combat.isAttacking(card);
+        } else if (keyword.endsWith("All creatures able to block CARDNAME do so.")) {
+            // a lure before our attack: worth it when the lured creature survives (made indestructible, Roar of
+            // Challenge) and other attackers get through
+            final boolean indestructible = card.hasKeyword(Keyword.INDESTRUCTIBLE)
+                    || sa.getSubAbility() != null && sa.getSubAbility().hasParam("KW")
+                    && sa.getSubAbility().getParam("KW").contains("Indestructible")
+                    && ai.getCreaturesInPlay().anyMatch(c -> c.getNetPower() >= 4);
+            return ph.isPlayerTurn(ai) && ph.getPhase().isBefore(PhaseType.COMBAT_DECLARE_ATTACKERS)
+                    && indestructible && newPower > 0 && CombatUtil.canAttack(card, opp)
+                    && CardLists.count(opp.getCreaturesInPlay(), CardPredicates.possibleBlockers(card)) >= 2
+                    && CardLists.count(ai.getCreaturesInPlay(), c -> c != card && CombatUtil.canAttack(c, opp)) >= 1;
         }
         return true;
     }

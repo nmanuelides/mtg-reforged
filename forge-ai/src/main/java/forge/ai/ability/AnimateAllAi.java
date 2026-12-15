@@ -23,6 +23,27 @@ public class AnimateAllAi extends SpellAbilityAi {
             }
         }
 
+        if ("PumpAttackersX".equals(logic)) {
+            // Mirror Entity: after blocks, make every attacker X/X when X beats the biggest one
+            final forge.game.phase.PhaseHandler ph = aiPlayer.getGame().getPhaseHandler();
+            final forge.game.combat.Combat combat = aiPlayer.getGame().getCombat();
+            if (!ph.isPlayerTurn(aiPlayer) || !ph.is(forge.game.phase.PhaseType.COMBAT_DECLARE_BLOCKERS) || combat == null) {
+                return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+            }
+            int maxPower = -1;
+            for (Card c : combat.getAttackers()) {
+                if (c.getController().equals(aiPlayer)) {
+                    maxPower = Math.max(maxPower, c.getNetPower());
+                }
+            }
+            if (maxPower < 0) {
+                return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+            }
+            final int x = forge.ai.ComputerUtilCost.setMaxXValue(sa, aiPlayer, false);
+            return x > maxPower ? new AiAbilityDecision(100, AiPlayDecision.WillPlay)
+                    : new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+        }
+
         if ("Always".equals(logic)) {
             return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
         }

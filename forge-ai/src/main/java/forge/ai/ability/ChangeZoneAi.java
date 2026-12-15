@@ -296,6 +296,12 @@ public class ChangeZoneAi extends SpellAbilityAi {
         if (sa.hasParam("Origin")) {
             origin = ZoneType.listValueOf(sa.getParam("Origin"));
         }
+        // a search for "up to X" cards where X is 0 right now (Surveyor's Scope with no opponent ahead on lands)
+        if (sa.hasParam("ChangeNum") && sa.hasSVar(sa.getParam("ChangeNum"))
+                && !sa.getSVar(sa.getParam("ChangeNum")).equals("Count$xPaid")
+                && AbilityUtils.calculateAmount(source, sa.getParam("ChangeNum"), sa) <= 0) {
+            return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+        }
         final String destination = sa.getParam("Destination");
 
         if (sa.isNinjutsu()) {
@@ -2139,8 +2145,19 @@ public class ChangeZoneAi extends SpellAbilityAi {
         if (player.isOpponentOf(decider) && ZoneType.Hand.equals(destination) && origin.contains(ZoneType.Sideboard)) {
             return ComputerUtilCard.getWorstAI(fetchList);
         }
-        List<String> keyCards = player.getRegisteredPlayer().getDeck().getKeyCards();
         String position = sa.getParamOrDefault("LibraryPosition", null);
+        // own cards from the hand to the bottom of the library (Sawtooth Loon): the ones least needed
+        if (player == decider && ZoneType.Library.equals(destination) && "-1".equals(position)
+                && origin.size() == 1 && origin.contains(ZoneType.Hand)) {
+            final CardCollection lands = CardLists.filter(fetchList, CardPredicates.LANDS);
+            final CardCollection spells = CardLists.filter(fetchList, CardPredicates.NON_LANDS);
+            final boolean landsToSpare = player.getLandsInPlay().size() + lands.size() > 5 || lands.size() > 2;
+            if (!lands.isEmpty() && (landsToSpare || spells.isEmpty())) {
+                return ComputerUtilCard.getWorstLand(lands);
+            }
+            return ComputerUtilCard.getWorstAI(spells);
+        }
+        List<String> keyCards = player.getRegisteredPlayer().getDeck().getKeyCards();
         // Focus on the keycards I don't already have access to
         if (destination.equals(ZoneType.Battlefield) || destination.equals(ZoneType.Hand) ||
                 (destination.equals(ZoneType.Library) && "0".equals(position))) {
