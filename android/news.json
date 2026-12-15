@@ -869,6 +869,12 @@
       "title": "v1.99 · Smarter rules-text filter",
       "body": "The rules-text filter in the card search now matches words from their start: \"gets\" no longer finds cards that only say \"targets\", while \"target\" still finds \"targets\".",
       "link": null
+    },
+    {
+      "id": "v2.00.0",
+      "title": "v2.00 · Cast cards from exile and the graveyard",
+      "body": "Cards you can cast or play from another zone right now (warp and foretell from exile, flashback, escape or unearth from the graveyard, the top of your library…) now also show up in your hand, labelled \"From Exile\", \"From Graveyard\"… Tap them there to cast them. Before, you could only zoom them.",
+      "link": null
     }
   ]
 }

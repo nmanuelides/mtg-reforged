@@ -170,7 +170,7 @@ class ComposeGuiGame : NetworkGuiGame() {
                 poison = p.getCounters(forge.game.card.CounterEnumType.POISON),
                 handSize = p.getZoneSize(ZoneType.Hand),
                 librarySize = p.getZoneSize(ZoneType.Library),
-                hand = zone(p, ZoneType.Hand),
+                hand = zone(p, ZoneType.Hand) + playableElsewhere(p).map { (v, z) -> card(v).copy(fromZone = z) },
                 battlefield = zone(p, ZoneType.Battlefield),
                 graveyard = zone(p, ZoneType.Graveyard),
                 exile = zone(p, ZoneType.Exile),
@@ -708,6 +708,24 @@ class ComposeGuiGame : NetworkGuiGame() {
     }
 
     /** No spell, land or ability (mana abilities aside) the player could use now, and no floating mana. */
+    /**
+     * My cards outside the hand that I could cast or play right now (warp and foretell from exile,
+     * flashback and escape from the graveyard, the top of the library…): the hand shows them
+     * too, labelled with their zone, since tapping them in a zone viewer only zooms them.
+     */
+    private fun playableElsewhere(p: PlayerView): List<Pair<CardView, String>> = runCatching<List<Pair<CardView, String>>> {
+        if (!isLocalPlayer(p) || currentInput() !is InputPassPriority) return emptyList()
+        val me = (gameController as? PlayerControllerHuman)?.player ?: return emptyList()
+        if (me.id != p.id) return emptyList()
+        val zones = listOf(ZoneType.Exile, ZoneType.Graveyard, ZoneType.Library)
+        zones.flatMap { z ->
+            val all: List<forge.game.card.Card> = me.getCardsIn(z).toList()
+            val cards = if (z == ZoneType.Library) all.take(1) else all
+            cards.filter { c -> c.getAllPossibleAbilities(me, true).any { sa -> !sa.isManaAbility } }
+                .map { c -> c.view to z.name.lowercase().replaceFirstChar { it.uppercase() } }
+        }
+    }.getOrDefault(emptyList())
+
     private fun nothingToPlay(game: forge.game.Game): Boolean = runCatching {
         val me = (gameController as? PlayerControllerHuman)?.player ?: return false
         if (!me.manaPool.isEmpty) return false

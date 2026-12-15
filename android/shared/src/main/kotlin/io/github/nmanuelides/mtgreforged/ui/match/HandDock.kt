@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import io.github.nmanuelides.mtgreforged.match.CardUi
 import io.github.nmanuelides.mtgreforged.match.MatchUiState
@@ -86,8 +88,7 @@ internal fun HandDock(
                 val mark = state.markFor(card)
                 val lift = if (mark == CardMark.Selectable && focusX == null) with(density) { 10.dp.toPx() } else 0f
 
-                CardTile(
-                    card, cardWidth,
+                androidx.compose.foundation.layout.Box(
                     Modifier
                         .offset { IntOffset(left.toInt(), (heightPx - cardH - lift).toInt()) }
                         .zIndex(scale)
@@ -97,9 +98,20 @@ internal fun HandDock(
                             // Grow upwards from the bottom edge, over the battlefield.
                             transformOrigin = TransformOrigin(0.5f, 1f)
                         },
-                    mark = mark,
-                    showTapped = false,
-                )
+                ) {
+                    CardTile(card, cardWidth, mark = mark, showTapped = false)
+                    // Castable from another zone (warp, flashback…): say from where.
+                    card.fromZone?.let { zone ->
+                        androidx.compose.material3.Text(
+                            "From $zone",
+                            Modifier.align(androidx.compose.ui.Alignment.TopCenter)
+                                .background(io.github.nmanuelides.mtgreforged.ui.theme.Palette.Terracotta)
+                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                            fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            color = io.github.nmanuelides.mtgreforged.ui.theme.Palette.OnAccent, maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }

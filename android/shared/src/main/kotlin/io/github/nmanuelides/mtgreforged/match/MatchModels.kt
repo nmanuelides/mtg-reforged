@@ -7,6 +7,8 @@ import forge.game.phase.PhaseType
 data class CardUi(
     /** A foil printing: tiles get a rainbow sheen. */
     val foil: Boolean = false,
+    /** Shown in the hand but castable from another zone ("Exile", "Graveyard"…): warp, flashback… */
+    val fromZone: String? = null,
     val id: Int,
     val name: String,
     val imageKey: String?,
