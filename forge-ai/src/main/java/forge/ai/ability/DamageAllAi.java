@@ -31,6 +31,15 @@ public class  DamageAllAi extends SpellAbilityAi {
         if (damage.equals("X") && sa.getSVar(damage).equals("Count$Converge")) {
         	dmg = ComputerUtilMana.getConvergeCount(sa, ai);
         }
+        if (damage.equals("X") && sa.getSVar(damage).equals("Revealed$CardManaCost")) {
+            // Disaster Radius: it will reveal the most expensive creature in hand
+            dmg = 0;
+            for (final Card c : ai.getCardsIn(forge.game.zone.ZoneType.Hand)) {
+                if (c.isCreature() && !c.equals(source)) {
+                    dmg = Math.max(dmg, c.getCMC());
+                }
+            }
+        }
         if (damage.equals("X") && sa.getSVar(damage).equals("Count$xPaid")) {
             x = ComputerUtilCost.setMaxXValue(sa, ai, sa.isTrigger());
         }

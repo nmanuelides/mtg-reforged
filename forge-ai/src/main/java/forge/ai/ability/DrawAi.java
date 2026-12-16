@@ -383,6 +383,34 @@ public class DrawAi extends SpellAbilityAi {
         final boolean mode = sa.getParent() != null && sa.getParent().getApi() == ApiType.Charm;
         boolean assumeSafeX = false; // if true, the AI will assume that the X value has been set to a value that is safe to draw
 
+        if (logic.equals("CorpseAugur") && sa.usesTargeting()) {
+            // Corpse Augur: draw and lose life for the creatures in a graveyard; pick the most it can afford
+            Player best = null, safest = null;
+            int bestX = -1, safestX = Integer.MAX_VALUE;
+            final int libSize = ai.getCardsIn(ZoneType.Library).size();
+            for (final Player p : game.getPlayers()) {
+                if (!sa.canTarget(p)) {
+                    continue;
+                }
+                final int x = forge.game.card.CardLists.count(p.getCardsIn(ZoneType.Graveyard), forge.game.card.CardPredicates.CREATURES);
+                if (x < safestX) {
+                    safestX = x;
+                    safest = p;
+                }
+                if (x > bestX && x <= ai.getLife() - 5 && x < libSize) {
+                    bestX = x;
+                    best = p;
+                }
+            }
+            final Player pick = best != null ? best : safest;
+            if (pick == null) {
+                return false;
+            }
+            sa.resetTargets();
+            sa.getTargets().add(pick);
+            return true;
+        }
+
         int computerHandSize = ai.getCardsIn(ZoneType.Hand).size();
         final int computerLibrarySize = ai.getCardsIn(ZoneType.Library).size();
         final int computerMaxHandSize = ai.getMaxHandSize();

@@ -314,6 +314,25 @@ public class EffectAi extends SpellAbilityAi {
                     return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
                 }
                 return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+            } else if (logic.equals("UnblockedDraw")) {
+                // Hunter's Insight: after blocks, on the biggest unblocked attacker of the AI
+                final forge.game.combat.Combat combat = game.getCombat();
+                if (combat == null || !phase.isPlayerTurn(ai) || !phase.is(PhaseType.COMBAT_DECLARE_BLOCKERS) || !sa.usesTargeting()) {
+                    return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+                }
+                Card best = null;
+                for (final Card atk : combat.getAttackers()) {
+                    if (atk.getController().equals(ai) && combat.isUnblocked(atk) && sa.canTarget(atk)
+                            && atk.getNetCombatDamage() >= 2 && (best == null || atk.getNetCombatDamage() > best.getNetCombatDamage())) {
+                        best = atk;
+                    }
+                }
+                if (best == null) {
+                    return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+                }
+                sa.resetTargets();
+                sa.getTargets().add(best);
+                return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
             } else if (logic.equals("MakeUnblockable")) {
                 sa.resetTargets();
                 return makeUnblockable(ai, sa, new CardCollection(CardUtil.getValidCardsToTarget(sa)), true);

@@ -583,6 +583,15 @@ public class AiCostDecision extends CostDecisionMakerBase {
 
         int c = cost.getAbilityAmount(ability);
 
+        if (c == 1 && "Revealed$CardManaCost".equals(ability.getSVar("X"))) {
+            // Disaster Radius: the revealed card sets the damage, so show the most expensive one
+            final CardCollection valid = CardLists.getValidCards(hand, type.split(";"), player, source, ability);
+            valid.remove(source);
+            if (!valid.isEmpty()) {
+                return PaymentDecision.card(java.util.Collections.max(valid, java.util.Comparator.comparingInt(Card::getCMC)));
+            }
+        }
+
         final AiController aic = ((PlayerControllerAi)player.getController()).getAi();
         return PaymentDecision.card(aic.getCardsToDiscard(c, type.split(";"), ability));
     }
