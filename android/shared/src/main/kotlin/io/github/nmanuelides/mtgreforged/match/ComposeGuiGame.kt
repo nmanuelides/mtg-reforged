@@ -526,6 +526,8 @@ class ComposeGuiGame : NetworkGuiGame() {
         val turn: Int = 0,
         val phase: PhaseType? = null,
         val tapped: Int = 0,
+        /** The opponent's declare-attackers stop kept only so undo can go back to my blocks (see passBeforeBlocks). */
+        val preBlocks: Boolean = false,
     )
 
     /** Newest last; while the player sits in [promptInput], the last entry is that prompt's state. */
@@ -588,7 +590,16 @@ class ComposeGuiGame : NetworkGuiGame() {
     private fun atRecordedPrompt() = currentInput().let { it is InputPassPriority && it === promptInput }
 
     /** Where an undo asked now goes: the prompt before this one, or the last one once past it. */
-    private fun undoReach() = if (atRecordedPrompt() && !changedSinceRecord()) history.size - 2 else history.size - 1
+    private fun undoReach(): Int {
+        var target = if (atRecordedPrompt() && !changedSinceRecord()) history.size - 2 else history.size - 1
+        // A stop before my blocks passes itself on at once: from later in the turn (end step...)
+        // undoing to it would replay the combat and land right back here, so it is skipped.
+        val ph = runCatching { gameView?.game?.phaseHandler }.getOrNull()
+        while (target >= 0 && history[target].preBlocks &&
+            !(ph?.phase == PhaseType.COMBAT_DECLARE_BLOCKERS && ph.turn == history[target].turn)
+        ) target--
+        return target
+    }
 
     /**
      * Something happened at this prompt since it was recorded without a new prompt (lands tapped
@@ -682,6 +693,7 @@ class ComposeGuiGame : NetworkGuiGame() {
                 recorder.capture(game), game.gameLog.size(), runCatching { SavedGames.position(game) }.getOrNull(),
                 game.players.associateWith { it.manaPool.toList() },
                 game.phaseHandler.turn, game.phaseHandler.phase, game.cardsInGame.count { it.isTapped },
+                preBlocks = game.phaseHandler.phase == PhaseType.COMBAT_DECLARE_ATTACKERS && beingAttacked(game),
             )
         }
             .onSuccess {
@@ -729,11 +741,12 @@ class ComposeGuiGame : NetworkGuiGame() {
         }.mapTo(HashSet()) { it.id }
     }.getOrNull()
 
-    /** I'm the defender of an attack happening now (my planeswalkers and battles count). */
+    /** I'm the defender of an attack happening now and have a creature that can block it. */
     private fun beingAttacked(game: forge.game.Game): Boolean = runCatching {
         val me = (gameController as? PlayerControllerHuman)?.player ?: return false
         val combat = game.combat ?: return false
-        game.phaseHandler.playerTurn != me && combat.attackers.any { combat.getDefenderPlayerByAttacker(it) == me }
+        game.phaseHandler.playerTurn != me && combat.attackers.any { combat.getDefenderPlayerByAttacker(it) == me } &&
+            forge.game.combat.CombatUtil.canBlock(me, combat)
     }.getOrDefault(false)
 
     /**

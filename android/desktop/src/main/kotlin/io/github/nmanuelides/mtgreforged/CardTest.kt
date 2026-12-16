@@ -142,7 +142,8 @@ fun combatTest(context: DesktopContext, args: List<String>): Nothing {
             if (undone) {
                 val g = game.gameView?.game
                 log("after: phase=${g?.phaseHandler?.phase} prio=${g?.phaseHandler?.priorityPlayer} blocks=${g?.combat?.let { c -> c.attackers.map { a -> c.getBlockers(a).map { it.name } } }}")
-                if (++after > 12) { log("END"); exitProcess(0) }
+                if (mode == "endundo" && after == 6) { log("UNDO again"); game.undo() }
+                if (++after > 14) { log("END"); exitProcess(0) }
                 return@run
             }
             if (mode == "order" && !undone) {
@@ -173,6 +174,9 @@ fun combatTest(context: DesktopContext, args: List<String>): Nothing {
                     me.battlefield.filter { !it.tapped && it.power != null }.forEach { game.tapCard(it.id); Thread.sleep(200) }
                     attacked = true
                     game.pressOk()
+                }
+                mode == "endundo" && s.phase == forge.game.phase.PhaseType.END_OF_TURN && s.prompt.passesPriority && s.activePlayerId != me.id -> {
+                    log("UNDO at opponent's end step"); undone = true; game.undo()
                 }
                 mode == "blockundo" && s.phase == forge.game.phase.PhaseType.COMBAT_DECLARE_BLOCKERS && s.prompt.passesPriority && s.activePlayerId != me.id -> {
                     log("UNDO after blocking"); undone = true; game.undo()
