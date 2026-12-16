@@ -2,6 +2,10 @@
 # native Android app and publishes it as a GitHub Release, then adds the Windows installer
 # to the same release. Both apps check the latest release on startup and offer to install
 # it, so the rules engine stays current.
+#
+# App releases are built and published from the developer's PC (android/release-local.sh, much
+# faster); this workflow runs daily and publishes only when upstream Forge brought something new
+# (an engine-only build, e.g. 2.13.0a). It can still be run by hand (force) to publish from CI.
 name: Reforged Android
 
 on:
@@ -13,9 +17,6 @@ on:
         description: Publish even if the engine has not changed
         type: boolean
         default: false
-  push:
-    branches: [master]
-    paths: ["android/**", "!android/news.json", "!android/PRIVACY.md", ".github/workflows/reforged-android.yml"]
 
 permissions:
   contents: write

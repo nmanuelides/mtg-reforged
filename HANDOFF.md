@@ -46,9 +46,12 @@ tocar, compilado tal cual.
    es un build solo de motor Forge y le agrega una letra (v0.59.0a, b…).
 2. **Changelog**: agregar al final de `android/news.json` un mensaje
    `{"id": "v0.60.0", "title": "New in v0.60.0", "body": "• ...", "link": null}`. La app muestra cada id una vez.
-3. **Compilar, commitear y pushear** a `master`; el push dispara el workflow que publica la release
-   (las apps instaladas se actualizan solas desde las releases de GitHub). Compilar **las dos**:
+3. **Compilar y commitear**; compilar **las dos**:
    `./gradlew -q :app:compileReleaseKotlin :desktop:compileKotlin` (cambios en `shared/` afectan a ambas).
+4. **Publicar desde la PC**: `android/release-local.sh` (Git Bash, repo limpio). Hace pull/push con la cuenta
+   personal, compila APK firmado + instalador .exe, verifica la firma contra `android/release-cert.sha256`,
+   corre el smoke test y crea la release `build-<commits>` (las apps instaladas se actualizan solas).
+   Necesita `~/.android-keys/mtg-reforged-release.properties` y `~/.android-keys/google-desktop-oauth.properties`.
 
 ### Cómo compilar y pushear
 
@@ -78,11 +81,10 @@ tocar, compilado tal cual.
 
 ### CI (`.github/workflows/reforged-android.yml`)
 
-Diario y en cada push a `android/**`: mergea upstream, compila el APK firmado y publica una release con
-tag `build-<versionCode>` (versionCode = cantidad de commits; la app se actualiza leyendo ese número).
-Después el job `windows` (windows-latest) hace el mismo merge, arma el instalador, corre el smoke test y
-sube el .exe a esa misma release; la app de Windows busca el `.exe` del último release.
-Cambios solo en `android/news.json` o `android/PRIVACY.md` no disparan build.
+Solo diario (y a mano con `force`): mergea upstream y publica una release **solo si Forge trajo algo nuevo**
+(build solo de motor, con letra: v2.13.0a). Ya no corre en cada push: las versiones de la app se publican
+con `android/release-local.sh`. Tag `build-<versionCode>` (versionCode = cantidad de commits; la app se
+actualiza leyendo ese número). El job `windows` arma el instalador, corre el smoke test y sube el .exe.
 
 ## Detalles técnicos que conviene saber
 
