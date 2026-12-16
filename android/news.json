@@ -971,6 +971,12 @@
       "title": "New in v2.16.0",
       "body": "• Fixed: undo during the opponent's end step did nothing; each press now goes one step back again.",
       "link": null
+    },
+    {
+      "id": "v2.17.0",
+      "title": "New in v2.17.0",
+      "body": "• Constructed games start with 1 opponent by default (you can still pick more).",
+      "link": null
     }
   ]
 }

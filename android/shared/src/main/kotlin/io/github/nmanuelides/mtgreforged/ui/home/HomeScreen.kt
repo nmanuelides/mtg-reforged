@@ -171,7 +171,8 @@ fun HomeScreen(
         val wide = maxWidth > maxHeight
         // Phones in portrait: tighter margins, a smaller title, three buttons per row.
         val phone = !wide && maxWidth < 600.dp
-        val opponentCount = if (chosenCount > 0) chosenCount else if (phone) 1 else 3
+        // Constructed is one-on-one unless chosen otherwise; Commander tables get three rivals (one on phones).
+        val opponentCount = if (chosenCount > 0) chosenCount else if (phone || format == Format.Constructed) 1 else 3
         Column(Modifier.fillMaxSize()) {
             // Top ~3/4: the artwork edge to edge, the title on a cream plaque.
             Box(Modifier.fillMaxWidth().weight(1f)) {
