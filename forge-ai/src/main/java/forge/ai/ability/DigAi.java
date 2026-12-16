@@ -74,7 +74,9 @@ public class DigAi extends SpellAbilityAi {
             }
 
             int numCards = ComputerUtilCost.setMaxXValue(sa, ai, sa.isTrigger()) - manaToSave;
-            if (numCards <= 0) {
+            // AIMinX (Epic Experiment, Commune with Lava): not worth casting for a small X
+            final int minX = sa.getHostCard().hasSVar("AIMinX") ? Integer.parseInt(sa.getHostCard().getSVar("AIMinX")) : 1;
+            if (numCards < minX) {
                 return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
             }
         }

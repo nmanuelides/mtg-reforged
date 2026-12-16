@@ -959,6 +959,12 @@
       "title": "New in v2.14",
       "body": "• The AI now plays Hunter's Insight on an unblocked attacker, Corpse Augur draws only what it can afford in life, Disaster Radius reveals its most expensive creature, Cleansing Beam avoids colors of its own creatures, and Phyrexian Delver only brings back cheap creatures.",
       "link": null
+        },
+    {
+      "id": "v2.15",
+      "title": "New in v2.15",
+      "body": "• The AI now plays Epic Experiment and Commune with Lava only for X of 4 or more, and uses Izzet Chemister.",
+      "link": null
     }
   ]
 }
