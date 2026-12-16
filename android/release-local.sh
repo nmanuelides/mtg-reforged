@@ -16,6 +16,7 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then log "commit you
 
 # Pull, then push so the release can point at this commit. Personal account, this command only.
 T=$(gh auth token --user nmanuelides)
+export GH_TOKEN="$T" # gh release ... as the personal account too
 H="credential.helper=!f() { echo username=nmanuelides; echo password=$T; }; f"
 G=(git -c gc.auto=0 -c core.commitGraph=false -c credential.helper= -c "$H")
 "${G[@]}" pull -q --no-rebase --no-edit origin master
