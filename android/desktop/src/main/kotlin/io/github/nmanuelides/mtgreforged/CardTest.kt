@@ -104,7 +104,8 @@ fun combatTest(context: DesktopContext, args: List<String>): Nothing {
     Engine.resume(
         SavedGame(
             format,
-            listOf(SavedGame.Seat("Player", true, deck.name, deck.file.path), SavedGame.Seat("AI", false, deck.name, deck.file.path)),
+            listOf(SavedGame.Seat("Player", true, deck.name, deck.file.path)) +
+                (1..(System.getenv("COMBAT_AIS")?.toIntOrNull() ?: 1)).map { SavedGame.Seat("AI $it", false, deck.name, deck.file.path) },
             stateText, 3, System.currentTimeMillis(),
         ),
     )
@@ -117,6 +118,7 @@ fun combatTest(context: DesktopContext, args: List<String>): Nothing {
     while (true) {
         Thread.sleep(300)
         val game = Engine.match.value ?: continue
+        if (System.getenv("COMBAT_PHONE") == "1") game.passWhenStuck = true
         val s = game.state.value
         PromptHost.current.value?.let { pending ->
             log("dialog ${pending.prompt.javaClass.simpleName}")
@@ -135,9 +137,11 @@ fun combatTest(context: DesktopContext, args: List<String>): Nothing {
             val me = s.me ?: return@run
             val ai = s.opponents.firstOrNull()
             val sig = "t${s.turn} ${s.phase} prompt='${s.prompt.message.take(80).replace('\n', ' ')}' pass=${s.prompt.passesPriority} myLife=${me.life} aiLife=${ai?.life} " +
-                "mine=${me.battlefield.joinToString { it.name + if (it.tapped) "(T)" else "" }} hand=${me.hand.map { it.name }} canUndo=${s.canUndo}"
+                "mine=${me.battlefield.joinToString { it.name + it.gained + if (it.tapped) "(T)" else "" }} hand=${me.hand.map { it.name }} canUndo=${s.canUndo} blocks=${s.declaringBlocks} blockable=${s.blockableIds?.map { id -> me.battlefield.firstOrNull { it.id == id }?.name }}"
             if (sig != last) { log(sig); last = sig; quiet = 0 } else quiet++
             if (undone) {
+                val g = game.gameView?.game
+                log("after: phase=${g?.phaseHandler?.phase} prio=${g?.phaseHandler?.priorityPlayer} blocks=${g?.combat?.let { c -> c.attackers.map { a -> c.getBlockers(a).map { it.name } } }}")
                 if (++after > 12) { log("END"); exitProcess(0) }
                 return@run
             }
@@ -169,6 +173,9 @@ fun combatTest(context: DesktopContext, args: List<String>): Nothing {
                     me.battlefield.filter { !it.tapped && it.power != null }.forEach { game.tapCard(it.id); Thread.sleep(200) }
                     attacked = true
                     game.pressOk()
+                }
+                mode == "blockundo" && s.phase == forge.game.phase.PhaseType.COMBAT_DECLARE_BLOCKERS && s.prompt.passesPriority && s.activePlayerId != me.id -> {
+                    log("UNDO after blocking"); undone = true; game.undo()
                 }
                 mode == "combat" && s.phase == forge.game.phase.PhaseType.COMBAT_DECLARE_BLOCKERS && s.prompt.passesPriority -> {
                     log("UNDO at blockers"); undone = true; game.undo()

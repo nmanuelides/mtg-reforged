@@ -247,6 +247,7 @@ class ComposeGuiGame : NetworkGuiGame() {
             combat = combat,
             prompt = targetPrompt(blockPrompt(prompt)).copy(passesPriority = currentInput() is InputPassPriority),
             blockFocusId = blockFocus.takeIf { currentInput() is InputBlock },
+            blockableIds = blockableIds(),
             declaringBlocks = currentInput() is InputBlock || (
                 isGuest && view.phase == PhaseType.COMBAT_DECLARE_BLOCKERS && prompt.okEnabled &&
                     currentInput() !is InputPassPriority && prompt.message.contains("block", ignoreCase = true) &&
@@ -675,7 +676,7 @@ class ComposeGuiGame : NetworkGuiGame() {
             }
             resumeLog = emptyList()
         }
-        if (skipNextRecord) { skipNextRecord = false; return }
+        if (skipNextRecord) { skipNextRecord = false; passBeforeBlocks(game, input); return }
         runCatching {
             UndoEntry(
                 recorder.capture(game), game.gameLog.size(), runCatching { SavedGames.position(game) }.getOrNull(),
@@ -696,6 +697,7 @@ class ComposeGuiGame : NetworkGuiGame() {
         // it's the moment to see how the attack was blocked before damage.
         val seeBlocks = game.phaseHandler.phase == PhaseType.COMBAT_DECLARE_BLOCKERS &&
             game.phaseHandler.playerTurn == (gameController as? PlayerControllerHuman)?.player
+        if (passBeforeBlocks(game, input)) return
         if (passWhenStuck && !resolveAll && !seeBlocks && nothingToPlay(game)) {
             // Not at once, or the AI's turns fly by: a spell waiting on the stack stays up long
             // enough to read, and each step of an opponent's turn shows for a moment.
@@ -709,6 +711,40 @@ class ComposeGuiGame : NetworkGuiGame() {
                 onGameThread { if (currentInput() === input && passWhenStuck && !undoPending) gameController?.selectButtonOk() }
             }
         }
+    }
+
+    /**
+     * While I declare blockers: my creatures that could block some attacker now (a Pacifism'd or
+     * "can't block" creature is left out), plus those already blocking. Null on a network guest,
+     * which has no game to ask, so the dialog shows every untapped creature there.
+     */
+    private fun blockableIds(): Set<Int>? = runCatching<Set<Int>?> {
+        if (currentInput() !is InputBlock) return null
+        val game = gameView?.game ?: return null
+        val combat = game.combat ?: return null
+        val me = (gameController as? PlayerControllerHuman)?.player ?: return null
+        val blocking = combat.allBlockers.mapTo(HashSet()) { it.id }
+        me.creaturesInPlay.filter { c ->
+            c.id in blocking || combat.attackers.any { a -> forge.game.combat.CombatUtil.canBlock(a, c, combat) }
+        }.mapTo(HashSet()) { it.id }
+    }.getOrNull()
+
+    /** I'm the defender of an attack happening now (my planeswalkers and battles count). */
+    private fun beingAttacked(game: forge.game.Game): Boolean = runCatching {
+        val me = (gameController as? PlayerControllerHuman)?.player ?: return false
+        val combat = game.combat ?: return false
+        game.phaseHandler.playerTurn != me && combat.attackers.any { combat.getDefenderPlayerByAttacker(it) == me }
+    }.getOrDefault(false)
+
+    /**
+     * The opponent's declare-attackers step stops (see [isUiSetToSkipPhase]) only to be recorded
+     * as an undo point just before my blocks, and passes on at once: undoing after blocking lands
+     * here and goes straight back to choosing blockers.
+     */
+    private fun passBeforeBlocks(game: forge.game.Game, input: InputPassPriority): Boolean {
+        if (game.phaseHandler.phase != PhaseType.COMBAT_DECLARE_ATTACKERS || !game.stack.isEmpty || !beingAttacked(game)) return false
+        onGameThread { if (currentInput() === input && !undoPending) gameController?.selectButtonOk() }
+        return true
     }
 
     /** No spell, land or ability (mana abilities aside) the player could use now, and no floating mana. */
@@ -841,6 +877,12 @@ class ComposeGuiGame : NetworkGuiGame() {
                 refreshViews(game)
                 game.fireEvent(GameEventSnapshotRestored(false))
                 if (entry.memento.problems.isNotEmpty()) Log.w("Undo", "restore problems: ${entry.memento.problems}")
+                // The snapshot doesn't bring back combat's blocks: back before blockers, take them off by hand.
+                val ph = game.phaseHandler.phase
+                if (ph == PhaseType.COMBAT_BEGIN || ph == PhaseType.COMBAT_DECLARE_ATTACKERS) game.combat?.let { c ->
+                    c.allBlockers.forEach { c.undoBlockingAssignment(it) }
+                    game.updateCombatForView()
+                }
             }.onFailure { Log.w("Undo", "restore failed", it) }
             while (history.size > target + 1) history.removeAt(history.size - 1)
             skipNextRecord = true
@@ -1028,6 +1070,8 @@ class ComposeGuiGame : NetworkGuiGame() {
         val myTurn = isLocalPlayer(playerTurn)
         val stops = if (myTurn) MY_TURN_STOPS else OPPONENT_TURN_STOPS
         if (myTurn && phase == PhaseType.COMBAT_BEGIN && stopAtCombatBegin) return false
+        // Recorded as the undo point before my blocks, then passed on (see passBeforeBlocks).
+        if (!myTurn && phase == PhaseType.COMBAT_DECLARE_ATTACKERS && gameView?.game?.let { beingAttacked(it) } == true) return false
         return phase !in stops
     }
 

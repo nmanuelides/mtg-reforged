@@ -33,6 +33,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -312,6 +313,15 @@ private fun CardBadges(card: CardUi, width: Dp) {
         }
         if (card.sick && card.isCreature) {
             Badge("zz", Modifier.align(Alignment.TopStart), Color(0xB3101218), small)
+        }
+        // Abilities it gained (kicker, an aura, a pump): small tags down the left edge.
+        if (card.gained.isNotEmpty()) {
+            Column(
+                Modifier.align(Alignment.CenterStart),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                card.gained.take(if (small) 3 else 5).forEach { Badge(if (small) it.take(5) else it, Modifier, Palette.Slate, small) }
+            }
         }
     }
 }

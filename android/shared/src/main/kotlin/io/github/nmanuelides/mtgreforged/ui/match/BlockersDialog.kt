@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -41,7 +42,10 @@ import androidx.compose.ui.zIndex
 import io.github.nmanuelides.mtgreforged.match.CardUi
 import io.github.nmanuelides.mtgreforged.match.ComposeGuiGame
 import io.github.nmanuelides.mtgreforged.match.MatchUiState
+import io.github.nmanuelides.mtgreforged.ui.components.CARD_ASPECT
 import io.github.nmanuelides.mtgreforged.ui.components.CardMark
+import io.github.nmanuelides.mtgreforged.ui.components.HoldZoom
+import io.github.nmanuelides.mtgreforged.ui.components.tapOrHold
 import io.github.nmanuelides.mtgreforged.ui.components.CardTile
 import io.github.nmanuelides.mtgreforged.ui.components.OrnateButton
 import io.github.nmanuelides.mtgreforged.ui.components.OrnateDialog
@@ -51,6 +55,8 @@ import io.github.nmanuelides.mtgreforged.ui.theme.Palette
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+
+private const val ATTACH_PEEK = 0.16f
 
 /**
  * Declaring blockers in a big dialog: the creatures attacking you on the left, yours that can
@@ -79,7 +85,12 @@ fun BlockersDialog(state: MatchUiState, game: ComposeGuiGame) {
         key == null || key == "p${me.id}" || key.removePrefix("c").toIntOrNull() in mine
     }.mapNotNull { allCards[it] }
     val blockerOf = combat.blockers.flatMap { (attacker, bs) -> bs.map { it to attacker } }.toMap()
-    val blockers = me.battlefield.filter { it.isCreature && (!it.tapped || it.id in blockerOf) }
+    // Only creatures that can really block (no Pacifism'd ones); every untapped one when unknown.
+    val blockers = me.battlefield.filter {
+        it.isCreature && (it.id in blockerOf || state.blockableIds?.contains(it.id) ?: !it.tapped)
+    }
+    // Auras and equipment on each creature, shown peeking above it.
+    val attachedTo = allCards.values.filter { it.attachedToId != null }.groupBy { it.attachedToId!! }
     val focus = state.blockFocusId
 
     OrnateDialog(onDismiss = {}, dismissible = false, maxWidth = 900.dp) {
@@ -111,6 +122,7 @@ fun BlockersDialog(state: MatchUiState, game: ComposeGuiGame) {
                     caption = { c -> combat.blockers[c.id].orEmpty().size.let { if (it > 0) "Blocked ×$it" else "Unblocked" } },
                     onTap = { game.tapCard(it.id) },
                     onBounds = { id, r -> bounds[id] = r },
+                    attachedTo = attachedTo,
                 )
                 Spacer(Modifier.width(gap))
                 CardColumn(
@@ -119,6 +131,7 @@ fun BlockersDialog(state: MatchUiState, game: ComposeGuiGame) {
                     caption = { c -> blockerOf[c.id]?.let { "Blocks ${allCards[it]?.name.orEmpty()}" } ?: "Not blocking" },
                     onTap = { game.tapCard(it.id) },
                     onBounds = { id, r -> bounds[id] = r },
+                    attachedTo = attachedTo,
                 )
             }
             // An arrow from each blocker to the attacker it blocks.
@@ -164,6 +177,7 @@ private fun CardColumn(
     caption: (CardUi) -> String,
     onTap: (CardUi) -> Unit,
     onBounds: (Int, Rect) -> Unit,
+    attachedTo: Map<Int, List<CardUi>>,
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.labelMedium, color = Palette.InkSoft)
@@ -172,11 +186,22 @@ private fun CardColumn(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { card ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(cardWidth)) {
-                        CardTile(
-                            card, cardWidth,
-                            Modifier.onGloballyPositioned { onBounds(card.id, it.boundsInRoot()) },
-                            mark = mark(card), showTapped = false, onClick = { onTap(card) },
-                        )
+                        val extras = attachedTo[card.id].orEmpty()
+                        val peek = cardWidth / CARD_ASPECT * ATTACH_PEEK
+                        Box(Modifier.padding(top = peek * extras.size)) {
+                            extras.forEachIndexed { i, a ->
+                                var held by remember { mutableStateOf(false) }
+                                Box(Modifier.offset(y = -(peek * (extras.size - i))).tapOrHold(a.id, onTap = {}, onHold = { h, _ -> held = h })) {
+                                    CardTile(a, cardWidth, showTapped = false)
+                                    HoldZoom(a, held)
+                                }
+                            }
+                            CardTile(
+                                card, cardWidth,
+                                Modifier.onGloballyPositioned { onBounds(card.id, it.boundsInRoot()) },
+                                mark = mark(card), showTapped = false, onClick = { onTap(card) },
+                            )
+                        }
                         Text(
                             caption(card), style = MaterialTheme.typography.labelSmall, color = Palette.InkSoft,
                             maxLines = 1, textAlign = TextAlign.Center,

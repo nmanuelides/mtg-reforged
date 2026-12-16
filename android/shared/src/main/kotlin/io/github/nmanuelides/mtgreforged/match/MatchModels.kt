@@ -9,6 +9,8 @@ data class CardUi(
     val foil: Boolean = false,
     /** Shown in the hand but castable from another zone ("Exile", "Graveyard"…): warp, flashback… */
     val fromZone: String? = null,
+    /** Keyword abilities it has now that its printed text doesn't give it (kicker, an aura, a pump...). */
+    val gained: List<String> = emptyList(),
     val id: Int,
     val name: String,
     val imageKey: String?,
@@ -61,6 +63,7 @@ data class CardUi(
                 damage = cv.damage,
                 counters = cv.counters?.entrySet()?.map { it.element.toString() to it.count }.orEmpty(),
                 attachedToId = cv.attachedTo?.id,
+                gained = if (hidden || type?.isCreature != true) emptyList() else gainedKeywords(state),
                 controllerId = cv.controller?.id,
                 backKey = if (!visible || cv.isFaceDown) null else runCatching {
                     cv.alternateState?.imageKey?.takeIf { it.isNotBlank() && it != state?.imageKey }
@@ -69,6 +72,19 @@ data class CardUi(
         }
     }
 }
+
+private val SHOWN_KEYWORDS = listOf(
+    "FLYING", "REACH", "FIRST_STRIKE", "DOUBLE_STRIKE", "TRAMPLE", "DEATHTOUCH", "LIFELINK", "VIGILANCE",
+    "HASTE", "MENACE", "HEXPROOF", "SHROUD", "INDESTRUCTIBLE", "PROTECTION", "WARD", "DEFENDER", "INTIMIDATE", "FEAR",
+).mapNotNull { runCatching { forge.game.keyword.Keyword.valueOf(it) }.getOrNull() }
+
+/** Keywords the card has now but its own text doesn't start a line or a comma list with. */
+private fun gainedKeywords(state: forge.game.card.CardView.CardStateView): List<String> = runCatching {
+    val printed = state.oracleText.orEmpty().lowercase().split('\n', ',', ';').map { it.trim() }
+    SHOWN_KEYWORDS.filter { k ->
+        state.hasKeyword(k) && printed.none { it.startsWith(k.toString().lowercase()) }
+    }.map { it.toString() }
+}.getOrDefault(emptyList())
 
 // Forge marks up reminder text with <span> tags meant for its desktop renderer.
 private val htmlTag = Regex("<[^>]+>")
@@ -149,6 +165,8 @@ data class MatchUiState(
     val boardChoice: BoardChoiceUi? = null,
     /** While declaring blockers: the creature or attacker picked first (highlighted). */
     val blockFocusId: Int? = null,
+    /** My creatures that can block right now (null when unknown, e.g. on a network guest). */
+    val blockableIds: Set<Int>? = null,
     /** This player is declaring blockers now (the blockers dialog is up). */
     val declaringBlocks: Boolean = false,
     /** Each player's latest play from the log (by player name), phase / turn lines left out. */

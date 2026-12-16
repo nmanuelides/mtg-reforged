@@ -893,59 +893,65 @@
       "title": "v2.03 · 37 more cards the AI can play",
       "body": "The AI can now play 37 cards it used to skip, so decks with them no longer show \"AI can't play these cards well\": Surveyor's Scope, Mirror Entity, Sword of the Paruns, Conjurer's Closet, Saltcrusted Steppe, Aethermage's Touch, Darksteel Mutation, Flickerform, Djinn of Infinite Deceits, Launch Party, Roar of Challenge, Sawtooth Loon, Ancient Spring, Guard Dogs, Waterspout Elemental, Sisay's Ingenuity, Tidal Visionary, Mistform Warchief, Dispersal Shield, Parallel Thoughts, Mischievous Quanar, Goblin Machinist, Talon of Pain, Krark-Clan Stoker, Grab the Reins, Tinder Wall, Stalking Yeti, Bounty of the Hunt, Orcish Lumberjack, Giant Trap Door Spider, Rimehorn Aurochs, Rainbow Crow, Chromatic Sphere, Pyric Salamander, Meddle, Firestorm and Crystal Vein. Mirror Entity pumps its attackers after blocks, Firestorm picks how many cards to discard by what it kills, Sawtooth Loon puts its worst cards on the bottom, Dispersal Shield only counters spells it can, and Waterspout Elemental is only kicked when you have at least three more creatures.",
       "link": null
-        },
+    },
     {
       "id": "v2.04",
       "title": "New in v2.04",
       "body": "• The AI now plays 29 more cards that show up in its decks, like Beast Within, Faithless Looting, Decree of Pain, Gaze of Granite and Viscera Seer.\n• Windfall and Magus of the Wheel are only used with a small hand, Marshal's Anthem is only kicked once per creature it can bring back, and Biomass Mutation pumps attackers after blocks.",
       "link": null
-        },
+    },
     {
       "id": "v2.05",
       "title": "New in v2.05",
       "body": "• The AI now plays 24 more cards from its decks, like Goblin Bombardment, Barter in Blood, Black Sun's Zenith, Greater Good, Ghave and Champion of Stray Souls.\n• Black Sun's Zenith is no longer cast when it would kill as many of the AI's creatures as yours.",
       "link": null
-        },
+    },
     {
       "id": "v2.06",
       "title": "New in v2.06",
       "body": "• The AI now plays 46 more cards from its decks, like Embercleave, Artillerize, Swan Song, Mystic Confluence, Zedruu and Prismatic Strands.\n• Jace's Archivist and Whispering Madness are only used with a small hand.",
       "link": null
-        },
+    },
     {
       "id": "v2.07",
       "title": "New in v2.07",
       "body": "• The AI now plays 55 more cards from its decks, like Forbid, Disallow, Grixis Charm, Jund Charm, Blood Rites, Kris Mage and Drawn from Dreams.",
       "link": null
-        },
+    },
     {
       "id": "v2.08",
       "title": "New in v2.08",
       "body": "• The AI now plays 61 more cards from its decks, like Overwhelm, Tergrid's Shadow, Stronghold Assassin, Magma Burst, Mad Prophet, Ensnare and Adanto Vanguard.",
       "link": null
-        },
+    },
     {
       "id": "v2.09",
       "title": "New in v2.09",
       "body": "• The AI now plays 70 more cards from its decks, like Psychatog, Pyromania, Ruthless Disposal, Vivisection, Familiar's Ruse, Rhystic Lightning and Barrage of Expendables.",
       "link": null
-        },
+    },
     {
       "id": "v2.10",
       "title": "New in v2.10",
       "body": "• The AI now plays 71 more cards from its decks, like Dimir Charm, Innocent Blood, Flameshot, Corpse Lunge, Cruel Sadist, Magmaw and Goblin Cannon.",
       "link": null
-        },
+    },
     {
       "id": "v2.11",
       "title": "New in v2.11",
       "body": "• The AI now plays 80 more cards from its decks, like Orzhov Charm, Prohibit, Rain of Rust, Smite, Twisted Image, The Chain Veil and Ob Nixilis of the Black Oath.\n• Fixed: Faithless Looting, Springleaf Drum, Chromatic Sphere and Searing Spear Askari go back to the list of cards the AI avoids.",
       "link": null
-        },
+    },
     {
       "id": "v2.12",
       "title": "New in v2.12",
       "body": "• The AI now plays 12 more cards from its decks, like Wizard Replica, Wild Guess, Vision Charm and Xenagos.\n• Toxic Deluge pays only the life it needs to wipe out more of your creatures than its own, and Curse of the Swine only exiles creatures worth more than a 2/2.",
+      "link": null
+    },
+    {
+      "id": "v2.13.0",
+      "title": "New in v2.13.0",
+      "body": "• Declaring blockers: creatures that can't block (Pacifism and similar) no longer show up, only valid blockers.\n• The blockers window shows the auras and equipment on each creature; hold one to zoom it.\n• Undo after blocking takes you back to choosing blockers again.\n• Creatures show small tags with abilities they gained (flying from a kicker, reach from an aura...).",
       "link": null
     }
   ]

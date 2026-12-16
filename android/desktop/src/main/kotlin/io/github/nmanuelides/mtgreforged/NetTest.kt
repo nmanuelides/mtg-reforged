@@ -74,6 +74,7 @@ fun netTest(context: DesktopContext, args: List<String>): Nothing {
     }
 
     var undoTried = false
+    var attackTurn = -1
     var latTries = 0
     var manaTries = 0
     var lastChange = System.currentTimeMillis()
@@ -123,6 +124,12 @@ fun netTest(context: DesktopContext, args: List<String>): Nothing {
                 log("UNDO asked at $sig")
                 game.undo()
                 Thread.sleep(1500)
+            }
+            System.getenv("NET_ATTACK") == "1" && s.prompt.message.startsWith("Select creatures to attack") &&
+                attackTurn != s.turn && s.me?.battlefield?.any { it.isCreature && !it.tapped && !it.sick } == true -> {
+                attackTurn = s.turn
+                s.me!!.battlefield.filter { it.isCreature && !it.tapped && !it.sick }.forEach { game.tapCard(it.id); Thread.sleep(300) }
+                log("ATTACKING")
             }
             s.choosablePlayerIds.isNotEmpty() -> game.tapPlayer(s.me?.id?.takeIf { it in s.choosablePlayerIds } ?: s.choosablePlayerIds.first())
             s.prompt.okEnabled -> game.pressOk()
