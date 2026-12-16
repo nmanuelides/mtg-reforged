@@ -14,21 +14,27 @@ log() { echo "[release] $*"; }
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then log "commit your changes first"; exit 1; fi
 [ -f "$KEYS/google-desktop-oauth.properties" ] || { log "missing $KEYS/google-desktop-oauth.properties (Drive backups in the .exe)"; exit 1; }
 
-# Pull, then push so the release can point at this commit. Personal account, this command only.
+# Pull, merge Forge, then push so the release can point at this commit. Personal account only.
 T=$(gh auth token --user nmanuelides)
 export GH_TOKEN="$T" # gh release ... as the personal account too
 H="credential.helper=!f() { echo username=nmanuelides; echo password=$T; }; f"
 G=(git -c gc.auto=0 -c core.commitGraph=false -c credential.helper= -c "$H")
 "${G[@]}" pull -q --no-rebase --no-edit origin master
-"${G[@]}" push -q origin master
-sha=$(git rev-parse HEAD)
 
-# The newest upstream Forge commit this build contains (CI compares it with upstream's tip).
+# Merge the latest Forge like CI does: the build number (commit count) must keep growing past
+# every earlier release, CI's included, or installed apps won't see the update.
 git remote get-url upstream >/dev/null 2>&1 || git remote add upstream https://github.com/Card-Forge/forge.git
 git fetch -q upstream master
-engine=$(git rev-parse --short=10 "$(git merge-base HEAD upstream/master)")
+if ! git merge -q --no-edit upstream/master; then
+  git merge --abort; log "merging upstream Forge conflicts: resolve it by hand first"; exit 1
+fi
+"${G[@]}" push -q origin master
+sha=$(git rev-parse HEAD)
+engine=$(git rev-parse --short=10 upstream/master)
 
 code=$(git rev-list --count HEAD)
+last=$(gh release view -R "$REPO" --json tagName --jq .tagName 2>/dev/null | sed 's/^build-//' || true)
+if [ -n "$last" ] && [ "$code" -le "$last" ]; then log "build $code is not above the latest release ($last)"; exit 1; fi
 if gh release view "build-$code" -R "$REPO" >/dev/null 2>&1; then log "build-$code is already released"; exit 1; fi
 
 # Same version letter rule as CI: a release of the same apk= number gets the next letter.
