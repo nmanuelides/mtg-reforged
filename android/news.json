@@ -977,6 +977,12 @@
       "title": "New in v2.17.0",
       "body": "• Constructed games start with 1 opponent by default (you can still pick more).",
       "link": null
+    },
+    {
+      "id": "v2.18.0",
+      "title": "New in v2.18.0",
+      "body": "• Windows: fixed in-app updates closing the installer right after it opened.",
+      "link": null
     }
   ]
 }

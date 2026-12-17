@@ -72,9 +72,9 @@ class AppUpdater(private val context: AppContext) {
     /**
      * Starts the installer and closes the app so it can replace the files; once the installer
      * finishes, the app opens again. A small script does both: it waits for the installer, then
-     * starts the installed app (from wherever this copy runs). It is launched through
-     * `cmd /c start`, as a double-click would: started straight from the JVM it stays tied to the
-     * app's process and output pipes and dies when the app exits a moment later.
+     * starts the installed app (from wherever this copy runs). Explorer launches it, as a
+     * double-click would: started straight from the JVM it stays tied to the app's process
+     * (pipes, Windows job) and dies when the app exits a moment later.
      */
     fun install(installer: File) {
         val app = ProcessHandle.current().info().command().orElse(null)
@@ -88,8 +88,9 @@ class AppUpdater(private val context: AppContext) {
             },
         )
         Log.i("Update", "starting ${installer.absolutePath}, then reopening ${app ?: "(unknown, not reopening)"}")
-        // Java quotes the empty window title and the path (it has spaces) itself.
-        ProcessBuilder("cmd", "/c", "start", "", "/min", script.absolutePath)
+        // Through Explorer: the shell starts the script itself, outside any Windows job the app's
+        // launcher may have put us in (one that kills every child process when the app exits).
+        ProcessBuilder("explorer.exe", script.absolutePath)
             .redirectOutput(ProcessBuilder.Redirect.DISCARD)
             .redirectError(ProcessBuilder.Redirect.DISCARD)
             .start()

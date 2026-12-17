@@ -115,6 +115,10 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "io.github.nmanuelides.mtgreforged.MainKt"
+        // Package with JDK 17 like CI, whatever JDK runs Gradle: JDK 21's jpackage launcher puts the
+        // app in a Windows job that kills everything it started when it exits, the updater's installer too.
+        javaHome = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) }
+            .get().metadata.installationPath.asFile.absolutePath
         // Forge holds every card script in memory, and multiplayer AI searches are hungry.
         jvmArgs += listOf("-Xms512m", "-Xmx4g", "-XX:+UseG1GC", "-Dfile.encoding=UTF-8", "-Dsun.java2d.d3d=false")
         // A picture right away while the JVM and Compose start (seconds with nothing on screen
