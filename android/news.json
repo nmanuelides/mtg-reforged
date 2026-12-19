@@ -983,6 +983,12 @@
       "title": "New in v2.18.0",
       "body": "• Windows: fixed in-app updates closing the installer right after it opened.",
       "link": null
+    },
+    {
+      "id": "v2.19.0",
+      "title": "New in v2.19.0",
+      "body": "• Fixed tokens with several arts in one set (like Eldrazi Spawn) sometimes showing no picture.",
+      "link": null
     }
   ]
 }

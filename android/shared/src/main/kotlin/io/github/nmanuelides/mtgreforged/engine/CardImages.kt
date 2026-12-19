@@ -159,7 +159,10 @@ object CardImages {
                     else -> card.cardImageKey
                 }
             } ?: key
-            key.startsWith(ImageKeys.TOKEN_PREFIX) -> ImageUtil.getPaperTokenFromImageKey(key)?.cardImageKey ?: key
+            // "t:name|SET|number" already names its picture. Going through the paper token would pick a
+            // random art of that set, so the file just downloaded for this number could be missed.
+            key.startsWith(ImageKeys.TOKEN_PREFIX) && key.count { it == '|' } < 2 ->
+                ImageUtil.getPaperTokenFromImageKey(key)?.cardImageKey ?: key
             else -> key
         }
         // ImageKeys keeps unsynchronised caches; prefetch and on-screen loads run in parallel.
