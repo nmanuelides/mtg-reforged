@@ -25,7 +25,8 @@ class AppUpdater(private val context: Context) {
 
     /** Returns the latest release if it is newer than the running build. */
     suspend fun check(): Release? = withContext(Dispatchers.IO) {
-        val json = get("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest") ?: return@withContext null
+        val json = get("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest")
+            ?: throw java.io.IOException("GitHub unreachable") // not the same as "no update"
         val release = JSONObject(json)
         val code = release.optString("tag_name").removePrefix("build-").toIntOrNull() ?: return@withContext null
         if (code <= BuildConfig.VERSION_CODE) return@withContext null

@@ -190,8 +190,7 @@ fun ReforgedApp(model: AppModel) {
                     saved = saved,
                     onContinue = {
                         saved?.let { game ->
-                            SavedGames.delete()
-                            saved = null
+                            // The save stays on disk until it is overwritten or this game ends.
                             Engine.resume(game)
                         }
                     },
@@ -286,10 +285,11 @@ class AppModel(app: AppContext, private val scope: CoroutineScope) {
      * come out before the estimate).
      */
     private suspend fun lookUp(builds: Boolean = false): UpdateUi {
-        release = runCatching { updater.check() }.getOrNull()
+        val checked = runCatching { updater.check() }
+        release = checked.getOrNull()
         val found = release?.let { UpdateUi.Available(it.name, it.notes) }
             ?: (if (builds) runCatching { UpdateBuilds.current() }.getOrNull() else null)?.let { UpdateUi.Building(it) }
-            ?: UpdateUi.None
+            ?: (if (builds && checked.isFailure) UpdateUi.Failed("can't reach GitHub. Check your internet connection and try again.") else UpdateUi.None)
         _update.value = found
         if (found is UpdateUi.Building && watching?.isActive != true) {
             watching = scope.launch {

@@ -139,6 +139,7 @@ fun combatTest(context: DesktopContext, args: List<String>): Nothing {
             val sig = "t${s.turn} ${s.phase} prompt='${s.prompt.message.take(80).replace('\n', ' ')}' pass=${s.prompt.passesPriority} myLife=${me.life} aiLife=${ai?.life} " +
                 "mine=${me.battlefield.joinToString { it.name + it.gained + if (it.tapped) "(T)" else "" }} hand=${me.hand.map { it.name }} canUndo=${s.canUndo} blocks=${s.declaringBlocks} blockable=${s.blockableIds?.map { id -> me.battlefield.firstOrNull { it.id == id }?.name }}"
             if (sig != last) { log(sig); last = sig; quiet = 0 } else quiet++
+            if (mode == "win" && s.gameOver != null) { log("GAME OVER ${s.gameOver}"); exitProcess(0) }
             if (undone) {
                 val g = game.gameView?.game
                 log("after: phase=${g?.phaseHandler?.phase} prio=${g?.phaseHandler?.priorityPlayer} blocks=${g?.combat?.let { c -> c.attackers.map { a -> c.getBlockers(a).map { it.name } } }}")

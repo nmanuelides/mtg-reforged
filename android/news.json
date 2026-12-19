@@ -995,6 +995,12 @@
       "title": "New in v2.20.0",
       "body": "• Auto now pays costs like Beseech the Queen's with the matching color first, so it no longer spends extra mana from your pool.",
       "link": null
+    },
+    {
+      "id": "v2.21.0",
+      "title": "New in v2.21.0",
+      "body": "• Continuing a saved match no longer erases the save: it stays until you save again or that game ends.\n• Check for updates now says when it can't reach GitHub, instead of claiming you have the latest version.",
+      "link": null
     }
   ]
 }

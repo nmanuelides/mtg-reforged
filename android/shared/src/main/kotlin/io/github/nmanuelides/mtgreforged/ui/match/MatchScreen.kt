@@ -225,7 +225,8 @@ fun MatchScreen(game: ComposeGuiGame, onLeave: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             val canSave = remember { Engine.canSave() }
             Text(
-                if (canSave) "Save it to continue later, or just end it here."
+                if (canSave && game.fromSave) "Save it to continue later, or end it here and keep your previous save."
+                else if (canSave) "Save it to continue later, or just end it here."
                 else "End the match here?",
                 style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
             )

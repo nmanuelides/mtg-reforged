@@ -557,6 +557,9 @@ class ComposeGuiGame : NetworkGuiGame() {
      */
     @Volatile var resumeHistory: List<SavedGame.Position> = emptyList()
 
+    /** Resumed from the saved match: that save is dropped once this game is over. */
+    @Volatile var fromSave = false
+
     /** A resumed game's saved log, put back at its first prompt (SavedGame.log). */
     @Volatile var resumeLog: List<Pair<String, String>> = emptyList()
 
@@ -1040,6 +1043,11 @@ class ComposeGuiGame : NetworkGuiGame() {
     override fun finishGame() {
         val view = gameView ?: return
         val won = view.players.any { isLocalPlayer(it) && !it.hasLost }
+        // Leaving without finishing also ends up here, but then this match is no longer the current one.
+        if (fromSave && io.github.nmanuelides.mtgreforged.engine.Engine.match.value === this) {
+            fromSave = false
+            SavedGames.delete()
+        }
         gameOver = GameOverUi(
             title = view.winningPlayerName?.let { "$it wins" } ?: "Draw",
             youWon = won,
