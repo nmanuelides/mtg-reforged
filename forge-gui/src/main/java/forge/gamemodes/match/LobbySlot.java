@@ -61,7 +61,7 @@ public final class LobbySlot implements Serializable {
         final Deck oldDeck = getDeck();
         // A new deck counts as a change, so the lobby is sent out again and every player sees it
         // (MTG Reforged: guests otherwise never saw their own deck and couldn't ready up).
-        if (data.getDeck() != null) {
+        if (data.getDeck() != null || data.isDeckRemoved()) {
             changed |= data.getDeck() != oldDeck;
             setDeck(data.getDeck());
         } else if (oldDeck != null && data.getSection() != null && data.getCards() != null) {
