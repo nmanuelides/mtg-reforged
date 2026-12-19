@@ -989,6 +989,12 @@
       "title": "New in v2.19.0",
       "body": "• Fixed tokens with several arts in one set (like Eldrazi Spawn) sometimes showing no picture.",
       "link": null
+    },
+    {
+      "id": "v2.20.0",
+      "title": "New in v2.20.0",
+      "body": "• Auto now pays costs like Beseech the Queen's with the matching color first, so it no longer spends extra mana from your pool.",
+      "link": null
     }
   ]
 }

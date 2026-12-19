@@ -308,6 +308,10 @@ public class CostPayment extends ManaConversionMatrix {
             if (colorsPaid == -1) {
                 // prefer colorless mana to spend
                 weight += thisMana.isColorless() ? 5 : 0;
+                // {2/B} costs one black or two of anything else: pay it with black while there is some
+                if (shard.isOr2Generic() && (shard.getColorMask() & manapool.getPossibleColorUses(thisMana.getColor())) != 0) {
+                    weight += 10;
+                }
             } else {
                 // get more colors for converge
                 weight += (thisMana.getColor() | colorsPaid) != colorsPaid ? 5 : 0;

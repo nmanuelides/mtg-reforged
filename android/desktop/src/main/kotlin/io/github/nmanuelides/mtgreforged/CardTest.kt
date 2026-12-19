@@ -58,7 +58,7 @@ fun cardTest(context: DesktopContext, args: List<String>): Nothing {
             )
             continue
         }
-        val sig = "t${s.turn} ${s.phase} prompt='${s.prompt.message.take(140).replace('\n', ' ')}' ok=${s.prompt.okEnabled}/${s.prompt.okLabel} selectable=${s.selectableIds.size} stack=${s.stack.size}"
+        val sig = "t${s.turn} ${s.phase} prompt='${s.prompt.message.take(140).replace('\n', ' ')}' ok=${s.prompt.okEnabled}/${s.prompt.okLabel} selectable=${s.selectableIds.size} stack=${s.stack.size} mana=${s.me?.mana}"
         if (sig != last) { log(sig); last = sig; quiet = 0 } else quiet++
         val me = s.me ?: continue
         val handCard = me.hand.firstOrNull { it.name == cast }
